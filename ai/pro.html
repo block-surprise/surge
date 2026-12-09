@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612091855";
+        const APP_VERSION = "202612091905";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -35,7 +35,7 @@
             } catch (e) {}
         })();
     </script>
-    <link rel="icon" href="favicon1.png" type="image/png">
+    <link rel="icon" href="icon-192.png" type="image/png">
     <link rel="apple-touch-icon" href="favicon1.png">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&display=swap');
@@ -384,7 +384,7 @@
 <body>
 
     <div id="splash">
-        <div class="splash-mark"><img src="favicon1.png" alt="SURGE PRO"></div>
+        <div class="splash-mark"><img src="icon-192.png" alt="SURGE PRO"></div>
         <div class="splash-name">SURGE PRO</div>
     </div>
 
@@ -707,7 +707,7 @@
             row.className = 'ai-row';
             const icon = document.createElement('div');
             icon.className = 'ai-icon';
-            icon.innerHTML = '<img src="favicon1.png" alt="">';
+            icon.innerHTML = '<img src="icon-192.png" alt="">';
             const body = document.createElement('div');
             body.className = 'ai-text';
             body.textContent = text;
