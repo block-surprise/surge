@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612091745";
+        const APP_VERSION = "202612091805";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -35,6 +35,7 @@
             } catch (e) {}
         })();
     </script>
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="icon" href="favicon.png" type="image/png">
     <link rel="apple-touch-icon" href="favicon1.png">
     <style>
@@ -134,7 +135,7 @@
         /* ---------- メイン ---------- */
         #main-container {
             flex: 1; display: flex; flex-direction: column;
-            height: 100dvh; width: 100%; position: relative; background: #fff; min-width: 0;
+            height: 100dvh; height: var(--app-h, 100dvh); width: 100%; position: relative; background: #fff; min-width: 0;
         }
         header {
             padding: 8px 12px; display: flex; align-items: center; gap: 8px;
@@ -309,6 +310,32 @@
         .mic-btn.recording { background: #fde7ea; color: #d96570; animation: pulse 1.2s infinite; }
         @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(217,101,112,.35); } 50% { box-shadow: 0 0 0 9px rgba(217,101,112,0); } }
 
+        .logo-mark {
+            width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0;
+            background: var(--surge-gradient); display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 3px 8px rgba(155,114,203,.35);
+        }
+        .side-footer { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 8px; }
+        .theme-row {
+            display: flex; align-items: center; gap: 11px; min-height: 46px;
+            padding: 8px 10px; border-radius: 10px; cursor: pointer; color: var(--text-sub);
+            font-size: 14px; font-weight: 500; transition: background .15s;
+        }
+        .theme-row:hover { background: var(--hover-color); }
+        .theme-row .switch {
+            margin-left: auto; width: 46px; height: 27px; border-radius: 14px; flex-shrink: 0;
+            background: #c9ced6; position: relative; transition: background .2s;
+        }
+        .theme-row .knob {
+            position: absolute; top: 3px; left: 3px; width: 21px; height: 21px; border-radius: 50%;
+            background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); transition: left .2s;
+        }
+        [data-theme="dark"] .theme-row .switch { background: var(--blue); }
+        [data-theme="dark"] .theme-row .knob { left: 22px; }
+        .mini-links { display: flex; gap: 6px; align-items: center; padding: 8px 10px 2px; font-size: 12px; color: var(--text-sub); }
+        .mini-links a { color: var(--text-sub); text-decoration: none; padding: 6px 2px; }
+        .mini-links a:hover { text-decoration: underline; }
+
         /* インストールのヒント */
         .install-tip {
             display: none; margin-top: 10px; padding: 13px 15px; border-radius: 14px;
@@ -331,11 +358,17 @@
             <div class="history-label">最近</div>
             <div id="history-list"></div>
         </div>
-        <div class="side-links">
-            <a class="side-link" href="promo.html">✨ SURGE PROの紹介</a>
-            <a class="side-link" href="help.html">❓ ヘルプ・使い方</a>
+        <div class="install-tip" id="install-tip">ホーム画面に追加すると、アプリみたいにすぐ開けます。共有ボタン →「ホーム画面に追加」</div>
+        <div class="side-footer">
+            <div class="theme-row" onclick="toggleTheme()">
+                <svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M12.1 22c-5.5 0-10-4.5-10-10C2.1 6.6 6.4 2.3 11.8 2.1c.6 0 .9.7.4 1.1C10.4 4.7 9.3 7 9.3 9.6c0 3.9 3.1 7 7 7 2.2 0 4.2-1 5.5-2.7.4-.5 1.2-.2 1.2.4C22.9 18.4 17.9 22 12.1 22z"/></svg>
+                <span>ダークモード</span>
+                <span class="switch" id="theme-switch"><span class="knob"></span></span>
+            </div>
+            <div class="mini-links">
+                <a href="promo.html">紹介ページ</a><span>・</span><a href="help.html">ヘルプ</a>
+            </div>
         </div>
-        <div class="install-tip" id="install-tip">📱 ホーム画面に追加すると、アプリみたいにすぐ開けます。共有ボタン →「ホーム画面に追加」</div>
 
     <div class="a">
         <!-- admax -->
@@ -350,10 +383,9 @@
             <button class="menu-btn" onclick="toggleSidebar()" aria-label="メニューを開く">
                 <svg width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
             </button>
+            <span class="logo-mark"><svg width="17" height="17" viewBox="0 0 24 24"><path fill="#fff" d="M12 1.8 L14.3 9.7 L22.2 12 L14.3 14.3 L12 22.2 L9.7 14.3 L1.8 12 L9.7 9.7 Z"/></svg></span>
             <div class="logo">SURGE PRO</div>
             <div class="header-actions">
-                <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" aria-label="ダークモード切り替え">🌙</button>
-                <a class="icon-btn" href="help.html" aria-label="ヘルプ">❓</a>
                 <button class="icon-btn" onclick="location.reload()" aria-label="新しいチャット">
                     <svg width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
                 </button>
@@ -367,19 +399,19 @@
                     <p>今日はどんなお手伝いをしましょうか？<br>下のボタンからも始められます</p>
                     <div class="quick-actions">
                         <button class="action-card" onclick="setQuickInput('次の文章を英語に翻訳して：')">
-                            <span class="icon-badge ib-blue">🌐</span>
+                            <span class="icon-badge ib-blue"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#4285f4" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.6 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.6-3.8-9S9.5 5.5 12 3z"/></svg></span>
                             <span><span class="label">翻訳する</span><br><span class="sub">文章を英語に</span></span>
                         </button>
                         <button class="action-card" onclick="setQuickInput('コードを書いて：')">
-                            <span class="icon-badge ib-purple">💻</span>
+                            <span class="icon-badge ib-purple"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#9b72cb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg></span>
                             <span><span class="label">コードを作成する</span><br><span class="sub">プログラムを書く</span></span>
                         </button>
                         <button class="action-card" onclick="setQuickInput('要約して：')">
-                            <span class="icon-badge ib-pink">📝</span>
+                            <span class="icon-badge ib-pink"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#d96570" stroke-width="1.8" stroke-linecap="round"><path d="M6 3h9l4 4v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M9 12h7M9 16h5"/></svg></span>
                             <span><span class="label">文章を要約する</span><br><span class="sub">長い文章を短く</span></span>
                         </button>
                         <button class="action-card" onclick="setQuickInput('面白いアイデアを教えて：')">
-                            <span class="icon-badge ib-yellow">💡</span>
+                            <span class="icon-badge ib-yellow"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#d9a40a" stroke-width="1.8" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.5 1 1.2 1.1 2.1h4.8c.1-.9.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></svg></span>
                             <span><span class="label">アイデアを出す</span><br><span class="sub">ひらめきの種に</span></span>
                         </button>
                     </div>
@@ -424,10 +456,7 @@
             else { document.documentElement.setAttribute('data-theme', 'dark'); localStorage.setItem('surge_theme', 'dark'); }
             syncThemeIcon();
         }
-        function syncThemeIcon() {
-            const b = document.getElementById('theme-btn');
-            if (b) b.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '☀️' : '🌙';
-        }
+        function syncThemeIcon() { /* スイッチはCSSで状態表示するため処理なし */ }
 
         window.onload = () => {
             refreshHistoryList();
@@ -435,6 +464,7 @@
             setupSwipe();
             setupScrollBtn();
             setupMic();
+            setupKeyboard();
             const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
             const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
             if (isIOS && !isStandalone) document.getElementById('install-tip').style.display = 'block';
@@ -470,6 +500,25 @@
                 const away = win.scrollHeight - win.scrollTop - win.clientHeight > 240;
                 btn.style.display = away ? 'flex' : 'none';
             }, { passive: true });
+        }
+
+        /* キーボード対応：見えている画面の高さにコンテナを合わせ、入力欄がキーボードの上に付いてくるようにする */
+        function setupKeyboard() {
+            const vv = window.visualViewport;
+            if (!vv) return;
+            let raf = 0;
+            const apply = () => {
+                cancelAnimationFrame(raf);
+                raf = requestAnimationFrame(() => {
+                    document.documentElement.style.setProperty('--app-h', vv.height + 'px');
+                    if (vv.offsetTop > 0) window.scrollTo(0, 0);
+                });
+            };
+            vv.addEventListener('resize', apply);
+            vv.addEventListener('scroll', apply);
+            apply();
+            const input = document.getElementById('user-input');
+            input.addEventListener('focus', () => setTimeout(() => scrollToBottom(true), 350));
         }
 
         /* 音声入力（対応ブラウザだけボタンを出す） */
@@ -610,7 +659,7 @@
             row.className = 'ai-row';
             const icon = document.createElement('div');
             icon.className = 'ai-icon';
-            icon.textContent = 'S';
+            icon.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24"><path fill="#fff" d="M12 1.8 L14.3 9.7 L22.2 12 L14.3 14.3 L12 22.2 L9.7 14.3 L1.8 12 L9.7 9.7 Z"/></svg>';
             const body = document.createElement('div');
             body.className = 'ai-text';
             body.textContent = text;
