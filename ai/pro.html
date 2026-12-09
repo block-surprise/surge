@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612091805";
+        const APP_VERSION = "202612091815";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -383,10 +383,9 @@
             <button class="menu-btn" onclick="toggleSidebar()" aria-label="メニューを開く">
                 <svg width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
             </button>
-            <span class="logo-mark"><svg width="17" height="17" viewBox="0 0 24 24"><path fill="#fff" d="M12 1.8 L14.3 9.7 L22.2 12 L14.3 14.3 L12 22.2 L9.7 14.3 L1.8 12 L9.7 9.7 Z"/></svg></span>
             <div class="logo">SURGE PRO</div>
             <div class="header-actions">
-                <button class="icon-btn" onclick="location.reload()" aria-label="新しいチャット">
+                <button class="icon-btn" id="new-chat-btn" style="display:none" onclick="location.reload()" aria-label="新しいチャット">
                     <svg width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
                 </button>
             </div>
@@ -502,23 +501,29 @@
             }, { passive: true });
         }
 
-        /* キーボード対応：見えている画面の高さにコンテナを合わせ、入力欄がキーボードの上に付いてくるようにする */
+        /* キーボード対応：入力中に勝手に動かないよう、フォーカスした時だけ高さを合わせる */
         function setupKeyboard() {
             const vv = window.visualViewport;
             if (!vv) return;
-            let raf = 0;
-            const apply = () => {
-                cancelAnimationFrame(raf);
-                raf = requestAnimationFrame(() => {
-                    document.documentElement.style.setProperty('--app-h', vv.height + 'px');
-                    if (vv.offsetTop > 0) window.scrollTo(0, 0);
-                });
-            };
-            vv.addEventListener('resize', apply);
-            vv.addEventListener('scroll', apply);
-            apply();
             const input = document.getElementById('user-input');
-            input.addEventListener('focus', () => setTimeout(() => scrollToBottom(true), 350));
+            let kbOpen = false;
+            let lastH = 0;
+            const applyH = () => {
+                const hgt = Math.round(vv.height);
+                if (Math.abs(hgt - lastH) < 2) return;
+                lastH = hgt;
+                document.documentElement.style.setProperty('--app-h', hgt + 'px');
+            };
+            input.addEventListener('focus', () => {
+                kbOpen = true;
+                setTimeout(() => { if (kbOpen) { applyH(); scrollToBottom(true); } }, 380);
+            });
+            input.addEventListener('blur', () => {
+                kbOpen = false;
+                lastH = 0;
+                document.documentElement.style.removeProperty('--app-h');
+            });
+            vv.addEventListener('resize', () => { if (kbOpen) applyH(); });
         }
 
         /* 音声入力（対応ブラウザだけボタンを出す） */
@@ -596,6 +601,7 @@
                 msg.role === "user" ? appendUserMsg(msg.parts[0].text) : appendAiMsg(msg.parts[0].text);
             });
             chatHistory = chatData.messages;
+            document.getElementById('new-chat-btn').style.display = 'flex';
             refreshHistoryList();
             scrollToBottom();
         }
@@ -708,6 +714,7 @@
             if (!text) return;
             const initialView = document.getElementById('initial-view');
             if (initialView) initialView.remove();
+            document.getElementById('new-chat-btn').style.display = 'flex';
             if (!currentChatId) currentChatId = "chat-" + Date.now();
             appendUserMsg(text);
             input.value = "";
