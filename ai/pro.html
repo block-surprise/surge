@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612091905";
+        const APP_VERSION = "202612091915";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -165,12 +165,11 @@
         .ai-msg { align-items: flex-start; }
         .ai-row { display: flex; gap: 12px; width: 100%; }
         .ai-icon {
-            width: 34px; height: 34px;
+            width: 34px; height: 34px; background: var(--surge-gradient);
             border-radius: 50%; flex-shrink: 0; margin-top: 2px;
-            overflow: hidden; background: #fff;
-            box-shadow: 0 3px 8px rgba(66,133,244,.25);
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 3px 8px rgba(66,133,244,.3);
         }
-        .ai-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .ai-text { line-height: 1.75; color: var(--text-main); white-space: pre-wrap; word-break: break-word; flex: 1; font-size: 15.5px; padding-top: 5px; min-width: 0; }
 
         .msg-actions { display: flex; gap: 6px; margin-top: 10px; margin-left: 46px; }
@@ -707,7 +706,7 @@
             row.className = 'ai-row';
             const icon = document.createElement('div');
             icon.className = 'ai-icon';
-            icon.innerHTML = '<img src="icon-192.png" alt="">';
+            icon.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24"><path fill="#fff" d="M12 1.8 L14.3 9.7 L22.2 12 L14.3 14.3 L12 22.2 L9.7 14.3 L1.8 12 L9.7 9.7 Z"/></svg>';
             const body = document.createElement('div');
             body.className = 'ai-text';
             body.textContent = text;
