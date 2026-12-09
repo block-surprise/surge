@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612091815";
+        const APP_VERSION = "202612091825";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -61,7 +61,9 @@
             display: flex;
             height: 100vh;
             height: 100dvh;
+            height: var(--app-h, 100dvh);
             overflow: hidden;
+            will-change: transform;
         }
 
         /* ---------- サイドバー ---------- */
@@ -501,29 +503,25 @@
             }, { passive: true });
         }
 
-        /* キーボード対応：入力中に勝手に動かないよう、フォーカスした時だけ高さを合わせる */
+        /* キーボード対応：アプリ全体を「今見えている画面」の位置と高さにぴったり重ねる。
+           高さだけ変えると二重にずれて全部が上に飛ぶため、位置（offsetTop）も一緒に合わせる。 */
         function setupKeyboard() {
             const vv = window.visualViewport;
             if (!vv) return;
-            const input = document.getElementById('user-input');
-            let kbOpen = false;
-            let lastH = 0;
-            const applyH = () => {
-                const hgt = Math.round(vv.height);
-                if (Math.abs(hgt - lastH) < 2) return;
-                lastH = hgt;
-                document.documentElement.style.setProperty('--app-h', hgt + 'px');
+            const root = document.documentElement;
+            let raf = 0;
+            const apply = () => {
+                cancelAnimationFrame(raf);
+                raf = requestAnimationFrame(() => {
+                    root.style.setProperty('--app-h', Math.round(vv.height) + 'px');
+                    document.body.style.transform = vv.offsetTop > 0 ? 'translateY(' + Math.round(vv.offsetTop) + 'px)' : '';
+                });
             };
-            input.addEventListener('focus', () => {
-                kbOpen = true;
-                setTimeout(() => { if (kbOpen) { applyH(); scrollToBottom(true); } }, 380);
-            });
-            input.addEventListener('blur', () => {
-                kbOpen = false;
-                lastH = 0;
-                document.documentElement.style.removeProperty('--app-h');
-            });
-            vv.addEventListener('resize', () => { if (kbOpen) applyH(); });
+            vv.addEventListener('resize', apply);
+            vv.addEventListener('scroll', apply);
+            apply();
+            const input = document.getElementById('user-input');
+            input.addEventListener('focus', () => setTimeout(() => scrollToBottom(true), 400));
         }
 
         /* 音声入力（対応ブラウザだけボタンを出す） */
