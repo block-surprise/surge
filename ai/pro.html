@@ -3,7 +3,38 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#4285f4">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="SURGE PRO">
     <title>SURGE PRO</title>
+    <script>
+        /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
+        const APP_VERSION = "202612091745";
+        (function () {
+            try {
+                const urlV = new URLSearchParams(location.search).get('v');
+                if (urlV === APP_VERSION) { sessionStorage.removeItem('surge_reload_count'); return; }
+                fetch('version.json?ts=' + Date.now(), { cache: 'no-store' })
+                    .then(r => r.json())
+                    .then(d => {
+                        if (d && d.version && d.version !== APP_VERSION) {
+                            const n = parseInt(sessionStorage.getItem('surge_reload_count') || '0', 10);
+                            if (n < 3) {
+                                sessionStorage.setItem('surge_reload_count', String(n + 1));
+                                const u = new URL(location.href);
+                                u.searchParams.set('v', d.version);
+                                location.replace(u.toString());
+                            }
+                        } else {
+                            sessionStorage.removeItem('surge_reload_count');
+                        }
+                    })
+                    .catch(() => {});
+            } catch (e) {}
+        })();
+    </script>
     <link rel="icon" href="favicon.png" type="image/png">
     <link rel="apple-touch-icon" href="favicon1.png">
     <style>
@@ -220,6 +251,70 @@
         .hint { font-size: 10.5px; color: #80868b; margin-top: 9px; text-align: center; padding: 0 10px; }
 
         .a { margin-top: auto; padding: 15px 0; width: 100%; text-align: center; min-height: 60px; }
+
+        /* ---------- ダークモード ---------- */
+        [data-theme="dark"] {
+            --bg-main: #131314; --bg-side: #1e1f20; --bg-soft: #28292a;
+            --text-main: #e3e3e3; --text-sub: #9aa0a6; --border: #3c4043; --hover-color: #333537;
+        }
+        [data-theme="dark"] body, [data-theme="dark"] #main-container { background: var(--bg-main); }
+        [data-theme="dark"] .bottom-area { background: linear-gradient(to top, #131314 78%, rgba(19,19,20,0)); }
+        [data-theme="dark"] .input-wrapper:focus-within { background: #1e1f20; }
+        [data-theme="dark"] .action-card { background: #1e1f20; }
+        [data-theme="dark"] .action-chip { background: #1e1f20; }
+        [data-theme="dark"] .ib-blue { background: #26334d; } [data-theme="dark"] .ib-purple { background: #382b4d; }
+        [data-theme="dark"] .ib-pink { background: #4d2b31; } [data-theme="dark"] .ib-yellow { background: #4d4023; }
+        [data-theme="dark"] .history-item.active { background: #26334d; }
+
+        /* ---------- ヘッダーのボタン類 ---------- */
+        .header-actions { margin-left: auto; display: flex; gap: 2px; align-items: center; }
+        .icon-btn {
+            width: 48px; height: 48px; min-width: 48px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; border: none; background: transparent; color: var(--text-sub);
+            font-size: 19px; text-decoration: none; transition: background .15s, transform .1s;
+        }
+        .icon-btn:hover { background: var(--hover-color); }
+        .icon-btn:active { transform: scale(.9); }
+
+        /* ---------- サイドバーのリンク ---------- */
+        .side-links { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
+        .side-link {
+            display: flex; align-items: center; gap: 12px; min-height: 48px;
+            padding: 10px 14px; border-radius: 12px; font-size: 14.5px; font-weight: 500;
+            color: var(--text-main); text-decoration: none; transition: background .15s;
+        }
+        .side-link:hover { background: var(--hover-color); }
+        .side-link:active { transform: scale(.98); }
+
+        /* ---------- 下までスクロールボタン ---------- */
+        #to-bottom {
+            position: absolute; right: 18px; bottom: 118px; z-index: 900;
+            width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--border);
+            background: var(--bg-main); color: var(--text-sub); cursor: pointer;
+            display: none; align-items: center; justify-content: center;
+            box-shadow: 0 4px 14px rgba(0,0,0,.16); transition: transform .1s;
+        }
+        #to-bottom:active { transform: scale(.9); }
+
+        /* ---------- マイクボタン ---------- */
+        .mic-btn {
+            width: 48px; height: 48px; min-width: 48px; border-radius: 50%;
+            border: none; cursor: pointer; flex-shrink: 0; align-self: center;
+            display: none; align-items: center; justify-content: center;
+            background: transparent; color: var(--text-sub); transition: background .15s, transform .1s;
+        }
+        .mic-btn:hover { background: var(--hover-color); }
+        .mic-btn:active { transform: scale(.9); }
+        .mic-btn.recording { background: #fde7ea; color: #d96570; animation: pulse 1.2s infinite; }
+        @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(217,101,112,.35); } 50% { box-shadow: 0 0 0 9px rgba(217,101,112,0); } }
+
+        /* インストールのヒント */
+        .install-tip {
+            display: none; margin-top: 10px; padding: 13px 15px; border-radius: 14px;
+            background: #e3edfd; color: #274b8f; font-size: 12.5px; line-height: 1.65;
+        }
+        [data-theme="dark"] .install-tip { background: #26334d; color: #bcd2fb; }
     </style>
 </head>
 <body>
@@ -236,6 +331,11 @@
             <div class="history-label">最近</div>
             <div id="history-list"></div>
         </div>
+        <div class="side-links">
+            <a class="side-link" href="promo.html">✨ SURGE PROの紹介</a>
+            <a class="side-link" href="help.html">❓ ヘルプ・使い方</a>
+        </div>
+        <div class="install-tip" id="install-tip">📱 ホーム画面に追加すると、アプリみたいにすぐ開けます。共有ボタン →「ホーム画面に追加」</div>
 
     <div class="a">
         <!-- admax -->
@@ -251,6 +351,13 @@
                 <svg width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
             </button>
             <div class="logo">SURGE PRO</div>
+            <div class="header-actions">
+                <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" aria-label="ダークモード切り替え">🌙</button>
+                <a class="icon-btn" href="help.html" aria-label="ヘルプ">❓</a>
+                <button class="icon-btn" onclick="location.reload()" aria-label="新しいチャット">
+                    <svg width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                </button>
+            </div>
         </header>
 
         <div id="chat-window">
@@ -280,14 +387,21 @@
             </div>
         </div>
 
+        <button id="to-bottom" onclick="scrollToBottom(true)" aria-label="一番下へ">
+            <svg width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
+        </button>
+
         <div class="bottom-area">
             <div class="input-wrapper">
                 <textarea id="user-input" rows="1" placeholder="メッセージを入力" autocomplete="off"></textarea>
-                <button class="send-btn" id="send-btn" onclick="sendMsg()" disabled aria-label="送信">
+                <button class="mic-btn" id="mic-btn" onclick="toggleMic()" aria-label="音声入力">
+                    <svg width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+                </button>
+                <button class="send-btn" id="send-btn" onclick="handleSendBtn()" disabled aria-label="送信">
                     <svg width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M3.4 20.4l17.8-7.5c.8-.35.8-1.45 0-1.8L3.4 3.6c-.66-.29-1.39.2-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .72.73 1.2 1.39.91z"/></svg>
                 </button>
             </div>
-            <div class="hint">Enterで送信 ／ Shift+Enterで改行（スマホは改行ボタンで改行できます）<br>SURGE PRO は間違いを表示することがあります。</div>
+            <div class="hint">SURGE PRO は間違いを表示することがあります。</div>
         </div>
     </div>
 
@@ -296,8 +410,92 @@
         let currentChatId = null;
         let chatHistory = [];
         let isSending = false;
+        let abortCtl = null;
 
-        window.onload = () => { refreshHistoryList(); };
+        /* テーマ（ダークモード） */
+        (function initTheme() {
+            const saved = localStorage.getItem('surge_theme');
+            const dark = saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+        })();
+        function toggleTheme() {
+            const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+            if (dark) { document.documentElement.removeAttribute('data-theme'); localStorage.setItem('surge_theme', 'light'); }
+            else { document.documentElement.setAttribute('data-theme', 'dark'); localStorage.setItem('surge_theme', 'dark'); }
+            syncThemeIcon();
+        }
+        function syncThemeIcon() {
+            const b = document.getElementById('theme-btn');
+            if (b) b.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '☀️' : '🌙';
+        }
+
+        window.onload = () => {
+            refreshHistoryList();
+            syncThemeIcon();
+            setupSwipe();
+            setupScrollBtn();
+            setupMic();
+            const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+            const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+            if (isIOS && !isStandalone) document.getElementById('install-tip').style.display = 'block';
+        };
+
+        /* スワイプ：メニューを左へスワイプで閉じる／画面左端から右スワイプで開く */
+        function setupSwipe() {
+            const sidebar = document.getElementById('sidebar');
+            let sx = 0, sy = 0, tracking = false;
+            sidebar.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; tracking = true; }, { passive: true });
+            sidebar.addEventListener('touchend', e => {
+                if (!tracking) return; tracking = false;
+                const dx = e.changedTouches[0].clientX - sx;
+                const dy = e.changedTouches[0].clientY - sy;
+                if (dx < -55 && Math.abs(dy) < 60 && !sidebar.classList.contains('closed')) toggleSidebar();
+            }, { passive: true });
+            const main = document.getElementById('main-container');
+            let msx = 0, msy = 0, mtracking = false;
+            main.addEventListener('touchstart', e => { msx = e.touches[0].clientX; msy = e.touches[0].clientY; mtracking = msx < 28; }, { passive: true });
+            main.addEventListener('touchend', e => {
+                if (!mtracking) return; mtracking = false;
+                const dx = e.changedTouches[0].clientX - msx;
+                const dy = e.changedTouches[0].clientY - msy;
+                if (dx > 60 && Math.abs(dy) < 60 && sidebar.classList.contains('closed') && window.innerWidth <= 1024) toggleSidebar();
+            }, { passive: true });
+        }
+
+        /* 下へスクロールボタン */
+        function setupScrollBtn() {
+            const win = document.getElementById('chat-window');
+            const btn = document.getElementById('to-bottom');
+            win.addEventListener('scroll', () => {
+                const away = win.scrollHeight - win.scrollTop - win.clientHeight > 240;
+                btn.style.display = away ? 'flex' : 'none';
+            }, { passive: true });
+        }
+
+        /* 音声入力（対応ブラウザだけボタンを出す） */
+        let recog = null, micOn = false;
+        function setupMic() {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) return;
+            document.getElementById('mic-btn').style.display = 'flex';
+            recog = new SR();
+            recog.lang = 'ja-JP';
+            recog.interimResults = false;
+            recog.onresult = e => {
+                const text = e.results[0][0].transcript;
+                const input = document.getElementById('user-input');
+                input.value = (input.value ? input.value + ' ' : '') + text;
+                autoResize(); updateSendBtn(); input.focus();
+            };
+            recog.onend = () => { micOn = false; document.getElementById('mic-btn').classList.remove('recording'); };
+            recog.onerror = () => { micOn = false; document.getElementById('mic-btn').classList.remove('recording'); };
+        }
+        function toggleMic() {
+            if (!recog) return;
+            if (micOn) { recog.stop(); return; }
+            try { recog.start(); micOn = true; document.getElementById('mic-btn').classList.add('recording'); } catch (e) {}
+        }
+
 
         function refreshHistoryList() {
             const historyList = document.getElementById('history-list');
@@ -378,6 +576,18 @@
             shareBtn.onclick = () => copyChat();
             wrap.appendChild(copyBtn);
             wrap.appendChild(shareBtn);
+            if (navigator.share) {
+                const navShare = document.createElement('button');
+                navShare.className = 'action-chip';
+                navShare.textContent = '共有する';
+                navShare.onclick = () => { navigator.share({ text: getText() }).catch(() => {}); };
+                wrap.appendChild(navShare);
+            }
+            const regen = document.createElement('button');
+            regen.className = 'action-chip';
+            regen.textContent = '↻ もう一度生成';
+            regen.onclick = () => regenerateLast();
+            wrap.appendChild(regen);
             return wrap;
         }
 
@@ -412,6 +622,29 @@
             return aiId;
         }
 
+        function regenerateLast() {
+            if (isSending) return;
+            for (let i = chatHistory.length - 1; i >= 0; i--) {
+                if (chatHistory[i].role === 'user') {
+                    const lastUser = chatHistory[i].parts[0].text;
+                    chatHistory = chatHistory.slice(0, i);
+                    const content = document.getElementById('chat-content');
+                    const msgs = content.querySelectorAll('.message');
+                    for (let j = msgs.length - 1; j >= 0; j--) {
+                        if (msgs[j].classList.contains('ai-msg') || msgs[j].classList.contains('user-msg')) {
+                            const wasUser = msgs[j].classList.contains('user-msg');
+                            msgs[j].remove();
+                            if (wasUser) break;
+                        }
+                    }
+                    const input = document.getElementById('user-input');
+                    input.value = lastUser;
+                    sendMsg();
+                    return;
+                }
+            }
+        }
+
         function setTyping(aiId) {
             const el = document.getElementById(aiId);
             if (!el) return;
@@ -432,6 +665,7 @@
             autoResize();
             updateSendBtn();
             isSending = true;
+            abortCtl = new AbortController();
             updateSendBtn();
             const aiId = appendAiMsg("");
             setTyping(aiId);
@@ -439,7 +673,8 @@
             try {
                 const response = await fetch(WORKER_URL, {
                     method: "POST", headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ inputs: text, history: chatHistory })
+                    body: JSON.stringify({ inputs: text, history: chatHistory }),
+                    signal: abortCtl.signal
                 });
                 const data = await response.json();
                 const aiResponseText = data[0].generated_text.replace("AI: ", "");
@@ -452,7 +687,8 @@
                 refreshHistoryList();
                 scrollToBottom();
             } catch (e) {
-                document.getElementById(aiId).querySelector('.ai-text').textContent = "接続に問題が発生しました。時間をおいてもう一度お試しください。";
+                const el = document.getElementById(aiId);
+                if (el) el.querySelector('.ai-text').textContent = (e && e.name === 'AbortError') ? "生成を停止しました。" : "接続に問題が発生しました。時間をおいてもう一度お試しください。";
             } finally {
                 isSending = false;
                 updateSendBtn();
@@ -474,8 +710,22 @@
             inputEl.style.height = 'auto';
             inputEl.style.height = Math.min(inputEl.scrollHeight, 140) + 'px';
         }
+        const SEND_ICON = sendBtn.innerHTML;
+        const STOP_ICON = '<svg width="20" height="20" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
         function updateSendBtn() {
-            sendBtn.disabled = isSending || inputEl.value.trim().length === 0;
+            if (isSending) {
+                sendBtn.disabled = false;
+                sendBtn.innerHTML = STOP_ICON;
+                sendBtn.setAttribute('aria-label', '生成を停止');
+            } else {
+                sendBtn.disabled = inputEl.value.trim().length === 0;
+                sendBtn.innerHTML = SEND_ICON;
+                sendBtn.setAttribute('aria-label', '送信');
+            }
+        }
+        function handleSendBtn() {
+            if (isSending) { if (abortCtl) abortCtl.abort(); return; }
+            sendMsg();
         }
         inputEl.addEventListener('input', () => { autoResize(); updateSendBtn(); });
         inputEl.addEventListener('keydown', (e) => {

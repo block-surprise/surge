@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#4285f4">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="SURGE PRO">
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="apple-touch-icon" href="favicon1.png">
+    <script>
+        const APP_VERSION = "202612091745";
+        (function () {
+            try {
+                fetch('version.json?ts=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(d => {
+                    if (d && d.version && d.version !== APP_VERSION) {
+                        const u = new URL(location.href); u.searchParams.set('v', d.version); location.replace(u.toString());
+                    }
+                }).catch(() => {});
+            } catch (e) {}
+        })();
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Noto Sans JP', sans-serif; margin: 0; color: #1f1f1f; background: linear-gradient(160deg, #eef4ff 0%, #fdf2f5 55%, #fff8e6 100%); min-height: 100dvh; }
+        .wrap { max-width: 760px; margin: 0 auto; padding: 22px 18px calc(40px + env(safe-area-inset-bottom)); }
+        header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .logo { font-size: 21px; font-weight: 900; background: linear-gradient(70deg,#4285f4,#9b72cb,#d96570); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+        .back { margin-left: auto; min-height: 46px; padding: 10px 18px; border-radius: 23px; background: #fff; border: 1.5px solid #dde3ec; color: #1f1f1f; font-weight: 700; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; box-shadow: 0 3px 10px rgba(0,0,0,.05); }
+        .back:active { transform: scale(.96); }
+        h1 { font-size: clamp(28px, 7vw, 42px); font-weight: 900; line-height: 1.35; margin: 26px 0 10px; }
+        .grad { background: linear-gradient(70deg,#4285f4,#9b72cb,#d96570); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+        .lead { font-size: 16px; line-height: 1.9; color: #3c4043; }
+        .cta { display: block; text-align: center; margin: 26px 0 6px; padding: 18px; border-radius: 30px; background: linear-gradient(70deg,#4285f4,#9b72cb,#d96570); color: #fff; font-size: 17px; font-weight: 900; text-decoration: none; box-shadow: 0 8px 22px rgba(155,114,203,.35); }
+        .cta:active { transform: scale(.98); }
+        .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 22px; }
+        @media (max-width: 520px) { .cards { grid-template-columns: 1fr; } }
+        .card { background: #fff; border-radius: 18px; padding: 18px 16px; box-shadow: 0 4px 16px rgba(31,41,71,.07); }
+        .card .ic { font-size: 26px; }
+        .card h3 { margin: 10px 0 6px; font-size: 16px; }
+        .card p { margin: 0; font-size: 13.5px; line-height: 1.75; color: #5f6368; }
+        section { background: #fff; border-radius: 18px; padding: 20px 18px; margin-top: 16px; box-shadow: 0 4px 16px rgba(31,41,71,.07); }
+        section h2 { font-size: 19px; margin: 0 0 12px; }
+        section p, section li { font-size: 14.5px; line-height: 1.9; color: #3c4043; }
+        section ul, section ol { margin: 6px 0; padding-left: 22px; }
+        .faq-q { font-weight: 700; margin-top: 16px; }
+        .faq-q:first-of-type { margin-top: 4px; }
+        footer { text-align: center; margin-top: 28px; font-size: 12px; color: #80868b; line-height: 1.9; }
+        footer a { color: #4285f4; }
+    </style>
+    <title>ヘルプ・使い方｜SURGE PRO</title>
+    <meta name="description" content="SURGE PROの使い方、ホーム画面への追加方法、履歴の消し方、困ったときの対処をまとめました。">
+</head>
+<body>
+<div class="wrap">
+    <header>
+        <div class="logo">SURGE PRO</div>
+        <a class="back" href="pro.html">← チャットを開く</a>
+    </header>
+
+    <h1>ヘルプ・<span class="grad">使い方</span></h1>
+    <p class="lead">SURGE PROの基本の使い方と、よくある質問をまとめました。</p>
+
+    <section>
+        <h2>基本の使い方</h2>
+        <ul>
+            <li><strong>送信</strong>：入力欄に書いて、右の丸いボタンを押します。パソコンでは Enter でも送信できます（改行は Shift+Enter）。</li>
+            <li><strong>生成を止める</strong>：回答を作っている間、送信ボタンが「■」に変わります。押すと生成を止められます。</li>
+            <li><strong>もう一度生成</strong>：回答の下の「↻ もう一度生成」で、同じ質問への答えを作り直せます。</li>
+            <li><strong>コピー・共有</strong>：回答の下のボタンから、その回答だけ、または会話全体をコピーできます。対応端末では「共有する」も出ます。</li>
+            <li><strong>音声入力</strong>：対応ブラウザでは入力欄の横にマイクボタンが出ます。押して話すと文字になります。</li>
+            <li><strong>クイックアクション</strong>：最初の画面の大きなボタン（翻訳する 等）を押すと、入力の途中まで自動で入ります。</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>メニュー（履歴）の開閉</h2>
+        <ul>
+            <li>左上の「≡」ボタンで開閉できます。</li>
+            <li><strong>スマホではスワイプでも操作できます</strong>：開いたメニューを左へスワイプすると閉じ、画面の左端から右へスワイプすると開きます。</li>
+            <li>メニューの外側（暗い部分）をタップしても閉じます。</li>
+            <li>履歴の項目を押すとその会話を開きます。右のゴミ箱ボタンで会話を削除できます。</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>ホーム画面に追加する（iPhone）</h2>
+        <ol>
+            <li>Safariで <a href="pro.html">SURGE PRO</a> を開く</li>
+            <li>下の「共有」ボタン（□に↑のマーク）を押す</li>
+            <li>「ホーム画面に追加」を押す</li>
+            <li>名前を確認して「追加」</li>
+        </ol>
+        <p>ホーム画面のアイコンから開くと、アプリのように全画面で使えます。<strong>新しい版が出たときは、開くときに自動でチェックして更新される仕組み</strong>なので、追加し直す必要はありません。Androidの場合は、ブラウザのメニューから「ホーム画面に追加」または「アプリをインストール」を選んでください。</p>
+    </section>
+
+    <section>
+        <h2>ダークモード</h2>
+        <p>右上の「🌙」ボタンで切り替えられます。最初の状態は、スマホ本体のダークモード設定に合わせて自動で決まります。切り替えた内容は端末に保存されます。</p>
+    </section>
+
+    <section>
+        <h2>よくある質問</h2>
+        <p class="faq-q">Q. 会話の履歴はどこに保存されますか？</p>
+        <p>あなたの端末のブラウザの中（ローカルストレージ）にだけ保存されます。アカウント登録が不要な代わりに、別の端末や別のブラウザには引き継がれません。ブラウザのデータを消すと履歴も消えます。</p>
+        <p class="faq-q">Q. 「接続に問題が発生しました」と出ます。</p>
+        <p>通信が不安定なときに表示されます。少し時間をおいて、もう一度送信してください。Wi-Fiとモバイル通信を切り替えると直ることもあります。</p>
+        <p class="faq-q">Q. 履歴を全部消したいです。</p>
+        <p>メニューから会話ごとにゴミ箱ボタンで削除できます。全部まとめて消す場合は、ブラウザの設定からこのサイトのデータを削除してください。</p>
+        <p class="faq-q">Q. 更新が反映されません。</p>
+        <p>開くときに自動で新しい版をチェックしていますが、反映が遅いときは一度ページを閉じて開き直すか、ブラウザを再起動してください。ホーム画面アプリの場合は、アプリを一度終了してから開き直すと最新になります。</p>
+        <p class="faq-q">Q. 料金はかかりますか？</p>
+        <p>無料で使えます。通信料はご利用の回線契約によります。</p>
+        <p class="faq-q">Q. 回答は正しいですか？</p>
+        <p>AIの回答には間違いが含まれることがあります。大事な判断や数字は、必ず自分でも確認してください。</p>
+    </section>
+
+    <footer>
+        <a href="promo.html">SURGE PROの紹介</a> ／ <a href="pro.html">チャットを開く</a>
+    </footer>
+</div>
+</body>
+</html>
