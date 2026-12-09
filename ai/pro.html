@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612091825";
+        const APP_VERSION = "202612091835";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -338,6 +338,37 @@
         .mini-links a { color: var(--text-sub); text-decoration: none; padding: 6px 2px; }
         .mini-links a:hover { text-decoration: underline; }
 
+        /* ---------- 起動スプラッシュ ---------- */
+        #splash {
+            position: fixed; inset: 0; z-index: 5000;
+            background: linear-gradient(150deg, #4285f4, #9b72cb 55%, #d96570);
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+            transition: opacity .38s ease; pointer-events: none;
+        }
+        #splash .splash-mark {
+            width: 84px; height: 84px; border-radius: 24px; background: rgba(255,255,255,.16);
+            display: flex; align-items: center; justify-content: center;
+            animation: splashPop .55s cubic-bezier(.2,1.4,.4,1) both;
+        }
+        #splash .splash-name { color: #fff; font-size: 24px; font-weight: 900; letter-spacing: .14em; animation: splashPop .55s .08s cubic-bezier(.2,1.4,.4,1) both; }
+        @keyframes splashPop { from { opacity: 0; transform: scale(.7) translateY(14px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        #splash.hide { opacity: 0; }
+
+        /* ---------- 画面の演出 ---------- */
+        #chat-content { transition: opacity .18s ease, transform .18s ease; }
+        .greeting { animation: fadeUp .5s ease both; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+        .greeting h1 { background-size: 200% 100%; animation: gradShift 6s ease infinite; }
+        @keyframes gradShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+        .action-card { animation: cardIn .45s cubic-bezier(.2,1.2,.3,1) both; }
+        .action-card:nth-child(1) { animation-delay: .06s; }
+        .action-card:nth-child(2) { animation-delay: .14s; }
+        .action-card:nth-child(3) { animation-delay: .22s; }
+        .action-card:nth-child(4) { animation-delay: .30s; }
+        @keyframes cardIn { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        .user-text { animation: popIn .25s cubic-bezier(.2,1.3,.4,1) both; }
+        @keyframes popIn { from { opacity: 0; transform: scale(.92) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
         /* インストールのヒント */
         .install-tip {
             display: none; margin-top: 10px; padding: 13px 15px; border-radius: 14px;
@@ -348,11 +379,16 @@
 </head>
 <body>
 
+    <div id="splash">
+        <div class="splash-mark"><svg width="44" height="44" viewBox="0 0 24 24"><path fill="#fff" d="M12 1.8 L14.3 9.7 L22.2 12 L14.3 14.3 L12 22.2 L9.7 14.3 L1.8 12 L9.7 9.7 Z"/></svg></div>
+        <div class="splash-name">SURGE PRO</div>
+    </div>
+
     <nav id="sidebar" class="closed">
         <button class="menu-btn" onclick="toggleSidebar()" aria-label="メニューを閉じる">
             <svg width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
         </button>
-        <button class="new-chat" onclick="location.reload()">
+        <button class="new-chat" onclick="startNewChat()">
             <svg width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
             新しいチャット
         </button>
@@ -387,7 +423,7 @@
             </button>
             <div class="logo">SURGE PRO</div>
             <div class="header-actions">
-                <button class="icon-btn" id="new-chat-btn" style="display:none" onclick="location.reload()" aria-label="新しいチャット">
+                <button class="icon-btn" id="new-chat-btn" style="display:none" onclick="startNewChat()" aria-label="新しいチャット">
                     <svg width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
                 </button>
             </div>
@@ -459,7 +495,11 @@
         }
         function syncThemeIcon() { /* スイッチはCSSで状態表示するため処理なし */ }
 
+        let initialHTML = '';
         window.onload = () => {
+            initialHTML = document.getElementById('chat-content').innerHTML;
+            const splash = document.getElementById('splash');
+            setTimeout(() => { splash.classList.add('hide'); setTimeout(() => splash.remove(), 420); }, 620);
             refreshHistoryList();
             syncThemeIcon();
             setupSwipe();
@@ -585,7 +625,7 @@
             const allChats = JSON.parse(localStorage.getItem('surge_chats') || '{}');
             delete allChats[id];
             localStorage.setItem('surge_chats', JSON.stringify(allChats));
-            if (currentChatId === id) location.reload();
+            if (currentChatId === id) { refreshHistoryList(); startNewChat(); return; }
             refreshHistoryList();
         }
 
@@ -752,6 +792,29 @@
         function scrollToBottom() {
             const win = document.getElementById('chat-window');
             setTimeout(() => { win.scrollTop = win.scrollHeight; }, 50);
+        }
+
+        function startNewChat() {
+            if (abortCtl) abortCtl.abort();
+            const content = document.getElementById('chat-content');
+            content.style.opacity = '0';
+            content.style.transform = 'translateY(10px)';
+            setTimeout(() => {
+                currentChatId = null;
+                chatHistory = [];
+                content.innerHTML = initialHTML;
+                document.getElementById('new-chat-btn').style.display = 'none';
+                const input = document.getElementById('user-input');
+                input.value = '';
+                autoResize();
+                updateSendBtn();
+                content.style.opacity = '';
+                content.style.transform = '';
+                document.getElementById('chat-window').scrollTop = 0;
+                refreshHistoryList();
+                const sb = document.getElementById('sidebar');
+                if (!sb.classList.contains('closed') && window.innerWidth <= 1024) toggleSidebar();
+            }, 190);
         }
 
         function toggleSidebar() {
