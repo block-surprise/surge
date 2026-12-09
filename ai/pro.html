@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612091835";
+        const APP_VERSION = "202612091845";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -35,7 +35,6 @@
             } catch (e) {}
         })();
     </script>
-    <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="icon" href="favicon.png" type="image/png">
     <link rel="apple-touch-icon" href="favicon1.png">
     <style>
@@ -166,12 +165,12 @@
         .ai-msg { align-items: flex-start; }
         .ai-row { display: flex; gap: 12px; width: 100%; }
         .ai-icon {
-            width: 34px; height: 34px; background: var(--surge-gradient);
+            width: 34px; height: 34px;
             border-radius: 50%; flex-shrink: 0; margin-top: 2px;
-            display: flex; align-items: center; justify-content: center;
-            color: #fff; font-size: 15px; font-weight: 900;
-            box-shadow: 0 3px 8px rgba(66,133,244,.3);
+            overflow: hidden; background: #fff;
+            box-shadow: 0 3px 8px rgba(66,133,244,.25);
         }
+        .ai-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .ai-text { line-height: 1.75; color: var(--text-main); white-space: pre-wrap; word-break: break-word; flex: 1; font-size: 15.5px; padding-top: 5px; min-width: 0; }
 
         .msg-actions { display: flex; gap: 6px; margin-top: 10px; margin-left: 46px; }
@@ -346,10 +345,12 @@
             transition: opacity .38s ease; pointer-events: none;
         }
         #splash .splash-mark {
-            width: 84px; height: 84px; border-radius: 24px; background: rgba(255,255,255,.16);
+            width: 88px; height: 88px; border-radius: 24px; overflow: hidden;
             display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,.25);
             animation: splashPop .55s cubic-bezier(.2,1.4,.4,1) both;
         }
+        #splash .splash-mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
         #splash .splash-name { color: #fff; font-size: 24px; font-weight: 900; letter-spacing: .14em; animation: splashPop .55s .08s cubic-bezier(.2,1.4,.4,1) both; }
         @keyframes splashPop { from { opacity: 0; transform: scale(.7) translateY(14px); } to { opacity: 1; transform: scale(1) translateY(0); } }
         #splash.hide { opacity: 0; }
@@ -366,6 +367,9 @@
         .action-card:nth-child(3) { animation-delay: .22s; }
         .action-card:nth-child(4) { animation-delay: .30s; }
         @keyframes cardIn { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        #chat-content.enter-right { animation: slideInRight .32s ease both; }
+        #chat-content.enter-right .greeting, #chat-content.enter-right .action-card, #chat-content.enter-right .greeting h1 { animation: none; }
+        @keyframes slideInRight { from { opacity: 0; transform: translateX(34px); } to { opacity: 1; transform: translateX(0); } }
         .user-text { animation: popIn .25s cubic-bezier(.2,1.3,.4,1) both; }
         @keyframes popIn { from { opacity: 0; transform: scale(.92) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
 
@@ -380,7 +384,7 @@
 <body>
 
     <div id="splash">
-        <div class="splash-mark"><svg width="44" height="44" viewBox="0 0 24 24"><path fill="#fff" d="M12 1.8 L14.3 9.7 L22.2 12 L14.3 14.3 L12 22.2 L9.7 14.3 L1.8 12 L9.7 9.7 Z"/></svg></div>
+        <div class="splash-mark"><img src="favicon.png" alt="SURGE PRO"></div>
         <div class="splash-name">SURGE PRO</div>
     </div>
 
@@ -703,7 +707,7 @@
             row.className = 'ai-row';
             const icon = document.createElement('div');
             icon.className = 'ai-icon';
-            icon.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24"><path fill="#fff" d="M12 1.8 L14.3 9.7 L22.2 12 L14.3 14.3 L12 22.2 L9.7 14.3 L1.8 12 L9.7 9.7 Z"/></svg>';
+            icon.innerHTML = '<img src="favicon.png" alt="">';
             const body = document.createElement('div');
             body.className = 'ai-text';
             body.textContent = text;
@@ -797,8 +801,9 @@
         function startNewChat() {
             if (abortCtl) abortCtl.abort();
             const content = document.getElementById('chat-content');
+            content.style.transition = 'opacity .16s ease, transform .16s ease';
             content.style.opacity = '0';
-            content.style.transform = 'translateY(10px)';
+            content.style.transform = 'translateX(-30px)';
             setTimeout(() => {
                 currentChatId = null;
                 chatHistory = [];
@@ -808,8 +813,11 @@
                 input.value = '';
                 autoResize();
                 updateSendBtn();
+                content.style.transition = '';
                 content.style.opacity = '';
                 content.style.transform = '';
+                content.classList.add('enter-right');
+                setTimeout(() => content.classList.remove('enter-right'), 360);
                 document.getElementById('chat-window').scrollTop = 0;
                 refreshHistoryList();
                 const sb = document.getElementById('sidebar');
