@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612101909";
+        const APP_VERSION = "202612101913";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -87,6 +87,9 @@
             #sidebar { position: fixed; height: 100dvh; box-shadow: 4px 0 24px rgba(0,0,0,.18); width: 84vw; max-width: 320px; }
             #sidebar.closed { margin-left: -90vw; }
             #sidebar:not(.closed) + #backdrop { display: block; }
+        }
+        @media (min-width: 769px) {
+            #sidebar > .menu-btn { display: none; }
         }
 
         .menu-btn {
