@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#4285f4">
+    <meta name="theme-color" content="#ffffff">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612102345";
+        const APP_VERSION = "202612102348";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -342,9 +342,12 @@
         /* ---------- 起動スプラッシュ ---------- */
         #splash {
             position: fixed; inset: 0; z-index: 5000;
-            background: linear-gradient(150deg, #4285f4, #9b72cb 55%, #d96570);
+            background: linear-gradient(180deg, #ffffff 0%, rgba(255,255,255,0) 34%), linear-gradient(150deg, #4285f4, #9b72cb 55%, #d96570);
             display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
             transition: opacity .38s ease; pointer-events: none;
+        }
+        [data-theme="dark"] #splash {
+            background: linear-gradient(180deg, #131314 0%, rgba(19,19,20,0) 34%), linear-gradient(150deg, #4285f4, #9b72cb 55%, #d96570);
         }
         #splash .splash-mark {
             width: 88px; height: 88px; border-radius: 24px; overflow: hidden;
@@ -497,7 +500,7 @@
             const saved = localStorage.getItem('surge_theme');
             const dark = saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
             if (dark) document.documentElement.setAttribute('data-theme', 'dark');
-            /* 起動中はスプラッシュの色に合わせ、消えるタイミングで syncThemeColor() する */
+            syncThemeColor();
         })();
         function toggleTheme() {
             const dark = document.documentElement.getAttribute('data-theme') === 'dark';
