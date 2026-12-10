@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612102340";
+        const APP_VERSION = "202612102345";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -512,7 +512,7 @@
         window.onload = () => {
             initialHTML = document.getElementById('chat-content').innerHTML;
             const splash = document.getElementById('splash');
-            setTimeout(() => { splash.classList.add('hide'); syncThemeColor(); setTimeout(() => splash.remove(), 420); }, 620);
+            setTimeout(() => { splash.classList.add('hide'); setTimeout(() => { splash.remove(); syncThemeColor(); }, 420); }, 620);
             refreshHistoryList();
             syncThemeIcon();
             setupSwipe();
