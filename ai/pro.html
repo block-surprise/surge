@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612102348";
+        const APP_VERSION = "202612111715";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -311,6 +311,41 @@
         .mic-btn:hover { background: var(--hover-color); }
         .mic-btn:active { transform: scale(.9); }
         .mic-btn.recording { background: #fde7ea; color: #d96570; animation: pulse 1.2s infinite; }
+
+        /* ---------- 画像添付・出典 ---------- */
+        .attach-btn {
+            width: 44px; height: 48px; min-width: 44px; border-radius: 50%;
+            border: none; cursor: pointer; flex-shrink: 0; align-self: center;
+            display: flex; align-items: center; justify-content: center;
+            background: transparent; color: var(--text-sub); transition: background .15s, transform .1s;
+        }
+        .attach-btn:hover { background: var(--hover-color); }
+        .attach-btn:active { transform: scale(.9); }
+        .img-preview {
+            display: none; align-items: center; gap: 10px; width: 100%; max-width: 760px;
+            padding: 8px 12px; margin-bottom: 8px; border-radius: 16px;
+            background: var(--surface, #f4f6fb); border: 1px solid var(--border-color, #e3e8f2);
+        }
+        .img-preview.show { display: flex; }
+        .img-preview img { width: 52px; height: 52px; object-fit: cover; border-radius: 10px; }
+        .img-preview .img-name { flex: 1; font-size: 13px; color: var(--text-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .img-preview .img-remove {
+            width: 32px; height: 32px; border-radius: 50%; border: none; cursor: pointer;
+            background: var(--hover-color); color: var(--text-sub); font-size: 16px; flex-shrink: 0;
+        }
+        .user-img { max-width: 220px; width: 100%; border-radius: 14px; display: block; margin-bottom: 6px; }
+        .sources { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; margin-left: 46px; }
+        .sources-label { width: 100%; font-size: 12px; color: var(--text-sub); font-weight: 600; }
+        .source-chip {
+            font-size: 12.5px; color: var(--text-sub); text-decoration: none;
+            border: 1px solid var(--border-color, #e3e8f2); border-radius: 999px;
+            padding: 5px 11px; display: inline-flex; align-items: center; gap: 5px;
+            max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+            background: var(--surface, #f8f9fc);
+        }
+        .source-chip:hover { color: var(--blue, #4285f4); border-color: var(--blue, #4285f4); }
+        [data-theme="dark"] .source-chip { background: #1e1f20; }
+        [data-theme="dark"] .img-preview { background: #1e1f20; }
         @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(217,101,112,.35); } 50% { box-shadow: 0 0 0 9px rgba(217,101,112,0); } }
 
         .logo-mark {
@@ -470,7 +505,16 @@
         </button>
 
         <div class="bottom-area">
+            <div class="img-preview" id="img-preview">
+                <img id="img-preview-thumb" alt="">
+                <span class="img-name">画像を添付中</span>
+                <button class="img-remove" onclick="clearAttachedImage()" aria-label="画像を取り消す">×</button>
+            </div>
             <div class="input-wrapper">
+                <button class="attach-btn" id="attach-btn" onclick="document.getElementById('img-file').click()" aria-label="画像を添付">
+                    <svg width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+                </button>
+                <input type="file" id="img-file" accept="image/*" style="display:none" onchange="onImageSelected(this)">
                 <textarea id="user-input" rows="1" placeholder="メッセージを入力" autocomplete="off"></textarea>
                 <button class="mic-btn" id="mic-btn" onclick="toggleMic()" aria-label="音声入力">
                     <svg width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
@@ -489,6 +533,37 @@
         let chatHistory = [];
         let isSending = false;
         let abortCtl = null;
+        let attachedImage = null; // { mimeType, data, dataUrl }
+
+        function onImageSelected(input) {
+            const file = input.files && input.files[0];
+            input.value = '';
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const max = 1024;
+                    const scale = Math.min(1, max / Math.max(img.width, img.height));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                    attachedImage = { mimeType: 'image/jpeg', data: dataUrl.split(',')[1], dataUrl };
+                    document.getElementById('img-preview-thumb').src = dataUrl;
+                    document.getElementById('img-preview').classList.add('show');
+                    updateSendBtn();
+                };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        function clearAttachedImage() {
+            attachedImage = null;
+            document.getElementById('img-preview').classList.remove('show');
+            updateSendBtn();
+        }
 
         /* テーマ（ダークモード） */
         function syncThemeColor() {
@@ -652,7 +727,8 @@
             const chatContent = document.getElementById('chat-content');
             chatContent.innerHTML = "";
             chatData.messages.forEach(msg => {
-                msg.role === "user" ? appendUserMsg(msg.parts[0].text) : appendAiMsg(msg.parts[0].text);
+                if (msg.role === "user") appendUserMsg(msg.parts[0].text);
+                else { const id = appendAiMsg(msg.parts[0].text); renderSources(id, msg.sources); }
             });
             chatHistory = chatData.messages;
             document.getElementById('new-chat-btn').style.display = 'flex';
@@ -700,14 +776,44 @@
             return wrap;
         }
 
-        function appendUserMsg(text) {
+        function appendUserMsg(text, imageDataUrl = null) {
             const wrap = document.createElement('div');
             wrap.className = 'message user-msg';
             const bubble = document.createElement('div');
             bubble.className = 'user-text';
-            bubble.textContent = text;
+            if (imageDataUrl) {
+                const img = document.createElement('img');
+                img.className = 'user-img';
+                img.src = imageDataUrl;
+                img.alt = '添付画像';
+                bubble.appendChild(img);
+            }
+            if (text) bubble.appendChild(document.createTextNode(text));
             wrap.appendChild(bubble);
             document.getElementById('chat-content').appendChild(wrap);
+        }
+
+        function renderSources(aiId, sources) {
+            if (!sources || sources.length === 0) return;
+            const wrap = document.getElementById(aiId);
+            if (!wrap || wrap.querySelector('.sources')) return;
+            const box = document.createElement('div');
+            box.className = 'sources';
+            const label = document.createElement('div');
+            label.className = 'sources-label';
+            label.textContent = '出典';
+            box.appendChild(label);
+            sources.slice(0, 8).forEach((s, i) => {
+                const a = document.createElement('a');
+                a.className = 'source-chip';
+                a.href = s.uri;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.textContent = `${i + 1}. ${s.title}`;
+                box.appendChild(a);
+            });
+            const actions = wrap.querySelector('.msg-actions');
+            if (actions) wrap.insertBefore(box, actions); else wrap.appendChild(box);
         }
 
         function appendAiMsg(text, id = null) {
@@ -765,40 +871,89 @@
             if (isSending) return;
             const input = document.getElementById('user-input');
             const text = input.value.trim();
-            if (!text) return;
+            const image = attachedImage;
+            if (!text && !image) return;
+            const promptText = text || "この画像について教えて";
             const initialView = document.getElementById('initial-view');
             if (initialView) initialView.remove();
             document.getElementById('new-chat-btn').style.display = 'flex';
             if (!currentChatId) currentChatId = "chat-" + Date.now();
-            appendUserMsg(text);
+            appendUserMsg(text, image ? image.dataUrl : null);
             input.value = "";
+            clearAttachedImage();
             autoResize();
-            updateSendBtn();
             isSending = true;
             abortCtl = new AbortController();
             updateSendBtn();
             const aiId = appendAiMsg("");
             setTyping(aiId);
             scrollToBottom();
+            const bodyEl = document.getElementById(aiId).querySelector('.ai-text');
+            let aiResponseText = "";
+            let sources = [];
             try {
+                const payload = { inputs: promptText, history: chatHistory, stream: true };
+                if (image) payload.image = { mimeType: image.mimeType, data: image.data };
                 const response = await fetch(WORKER_URL, {
                     method: "POST", headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ inputs: text, history: chatHistory }),
+                    body: JSON.stringify(payload),
                     signal: abortCtl.signal
                 });
-                const data = await response.json();
-                const aiResponseText = data[0].generated_text.replace("AI: ", "");
-                chatHistory.push({ role: "user", parts: [{ text: text }] });
-                chatHistory.push({ role: "model", parts: [{ text: aiResponseText }] });
+                const contentType = response.headers.get('content-type') || '';
+                if (!response.ok || !contentType.includes('text/event-stream')) {
+                    // ストリーミングでなければ通常応答として読む
+                    const data = await response.json().catch(() => null);
+                    if (!data || !data[0]) throw new Error('bad response');
+                    aiResponseText = data[0].generated_text.replace("AI: ", "");
+                    sources = data[0].sources || [];
+                    bodyEl.textContent = aiResponseText;
+                } else {
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder();
+                    let buffer = "";
+                    let started = false;
+                    const handleLine = (line) => {
+                        if (!line.startsWith('data:')) return;
+                        const jsonStr = line.slice(5).trim();
+                        if (!jsonStr || jsonStr === '[DONE]') return;
+                        try {
+                            const chunk = JSON.parse(jsonStr);
+                            if (chunk.text) {
+                                if (!started) { started = true; bodyEl.textContent = ""; }
+                                aiResponseText += chunk.text;
+                                bodyEl.textContent = aiResponseText;
+                                scrollToBottom();
+                            }
+                            if (chunk.sources) sources = chunk.sources;
+                        } catch (e) {}
+                    };
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
+                        buffer += decoder.decode(value, { stream: true });
+                        const lines = buffer.split('\n');
+                        buffer = lines.pop();
+                        lines.forEach(handleLine);
+                    }
+                    buffer += decoder.decode();
+                    buffer.split('\n').forEach(handleLine);
+                    if (!aiResponseText) aiResponseText = "応答なし";
+                    bodyEl.textContent = aiResponseText;
+                }
+                renderSources(aiId, sources);
+                chatHistory.push({ role: "user", parts: [{ text: image ? promptText + "（画像添付）" : promptText }] });
+                chatHistory.push({ role: "model", parts: [{ text: aiResponseText }], sources: sources });
                 const allChats = JSON.parse(localStorage.getItem('surge_chats') || '{}');
-                allChats[currentChatId] = { title: allChats[currentChatId]?.title || text, messages: chatHistory };
+                allChats[currentChatId] = { title: allChats[currentChatId]?.title || promptText, messages: chatHistory };
                 localStorage.setItem('surge_chats', JSON.stringify(allChats));
-                document.getElementById(aiId).querySelector('.ai-text').textContent = aiResponseText;
                 refreshHistoryList();
                 scrollToBottom();
             } catch (e) {
-                const el = document.getElementById(aiId);
-                if (el) el.querySelector('.ai-text').textContent = (e && e.name === 'AbortError') ? "生成を停止しました。" : "接続に問題が発生しました。時間をおいてもう一度お試しください。";
+                if (e && e.name === 'AbortError') {
+                    bodyEl.textContent = aiResponseText ? aiResponseText + "\n（生成を停止しました）" : "生成を停止しました。";
+                } else if (!aiResponseText) {
+                    bodyEl.textContent = "接続に問題が発生しました。時間をおいてもう一度お試しください。";
+                }
             } finally {
                 isSending = false;
                 updateSendBtn();
@@ -855,7 +1010,7 @@
                 sendBtn.innerHTML = STOP_ICON;
                 sendBtn.setAttribute('aria-label', '生成を停止');
             } else {
-                sendBtn.disabled = inputEl.value.trim().length === 0;
+                sendBtn.disabled = inputEl.value.trim().length === 0 && !attachedImage;
                 sendBtn.innerHTML = SEND_ICON;
                 sendBtn.setAttribute('aria-label', '送信');
             }
