@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612112349";
+        const APP_VERSION = "202612112352";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -52,6 +52,7 @@
             --shadow: 0 6px 24px rgba(66,133,244,.14);
         }
         html { background: var(--bg-main); }
+        #statusbar-shield { position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: var(--bg-main); z-index: 3000; pointer-events: none; }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body {
             font-family: 'Noto Sans JP', sans-serif;
@@ -424,6 +425,7 @@
     </style>
 </head>
 <body>
+    <div id="statusbar-shield"></div>
 
     <div id="splash">
         <div class="splash-mark"><img src="icon-192.png" alt="SURGE PRO"></div>
@@ -1009,12 +1011,15 @@
             const sb = document.getElementById('sidebar');
             sb.classList.toggle('closed');
             if (sb.classList.contains('closed')) {
-                const meta = document.querySelector('meta[name="theme-color"]');
-                if (meta) {
+                setTimeout(() => {
                     const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-                    meta.setAttribute('content', dark ? '#131315' : '#fefefe');
-                    requestAnimationFrame(() => syncThemeColor());
-                }
+                    const oldMeta = document.querySelector('meta[name="theme-color"]');
+                    const meta = document.createElement('meta');
+                    meta.name = 'theme-color';
+                    meta.content = dark ? '#131314' : '#ffffff';
+                    if (oldMeta) oldMeta.remove();
+                    document.head.appendChild(meta);
+                }, 350);
             }
         }
 
