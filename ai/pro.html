@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612112346";
+        const APP_VERSION = "202612112349";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -51,6 +51,7 @@
             --surge-gradient: linear-gradient(70deg, #4285f4, #9b72cb, #d96570);
             --shadow: 0 6px 24px rgba(66,133,244,.14);
         }
+        html { background: var(--bg-main); }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body {
             font-family: 'Noto Sans JP', sans-serif;
@@ -68,7 +69,7 @@
         /* ---------- サイドバー ---------- */
         #sidebar {
             width: 280px;
-            background: var(--bg-side);
+            background: linear-gradient(to bottom, var(--bg-main) 0, var(--bg-main) env(safe-area-inset-top, 0px), var(--bg-side) env(safe-area-inset-top, 0px));
             display: flex;
             flex-direction: column;
             padding: 14px;
@@ -79,7 +80,7 @@
         #sidebar.closed { margin-left: -280px; }
         #backdrop {
             display: none;
-            position: fixed; inset: 0;
+            position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; bottom: 0;
             background: rgba(20,24,40,.42);
             z-index: 1500;
         }
@@ -1005,7 +1006,16 @@
         }
 
         function toggleSidebar() {
-            document.getElementById('sidebar').classList.toggle('closed');
+            const sb = document.getElementById('sidebar');
+            sb.classList.toggle('closed');
+            if (sb.classList.contains('closed')) {
+                const meta = document.querySelector('meta[name="theme-color"]');
+                if (meta) {
+                    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+                    meta.setAttribute('content', dark ? '#131315' : '#fefefe');
+                    requestAnimationFrame(() => syncThemeColor());
+                }
+            }
         }
 
         const inputEl = document.getElementById('user-input');
