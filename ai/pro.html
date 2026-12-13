@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132352";
+        const APP_VERSION = "202612132354";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -924,7 +924,7 @@
         }
 
         function linkify(el, text) {
-            text = text.replace(/\*\*([^*]+)\*\*/g,'$1').replace(/^#{1,6}\s*/gm,'').replace(/^\s*[*+-]\s+/gm,'・').replace(/`([^`]+)`/g,'$1');
+            text = text.replace(/\*+/g,'').replace(/^\s*#{1,6}\s*/gm,'').replace(/^\s*[-+]\s+/gm,'・').replace(/`+/g,'');
             el.textContent = '';
             const re = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>"'）)]+)|((?:[a-zA-Z0-9-]+\.)+(?:com|net|org|jp|io|ai|co|me|tv|info|site|app|dev|xyz|f5\.si)(?:\/[^\s<>"'）)]*)?)/g;
             let last = 0, m;
