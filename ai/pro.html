@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132218";
+        const APP_VERSION = "202612132220";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -452,6 +452,14 @@
 #live-overlay.mini{flex-direction:row;align-items:center}
 #live-overlay.mini .live-controls{display:flex;flex:none}
 #live-overlay.mini .live-stage{flex:1;min-width:0}
+
+#live-overlay.mini{gap:10px;padding:10px 12px}
+#live-overlay.mini .live-status{display:none}
+#live-overlay.mini .live-wave{height:38px;gap:3px}
+#live-overlay.mini .live-wave i{width:4px}
+#live-overlay.mini .live-controls{gap:8px}
+#live-overlay.mini .live-ctl{width:42px;height:42px}
+#live-overlay.mini .live-end{width:46px;height:46px}
 </style>
 </head>
 <body>
