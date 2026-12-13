@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132040";
+        const APP_VERSION = "202612132042";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -1176,6 +1176,9 @@
                 ]);
             } else if (demo === 'image') {
                 const mk = (c1, c2) => { const cv = document.createElement('canvas'); cv.width = cv.height = 240; const g = cv.getContext('2d'); const gr = g.createLinearGradient(0,0,240,240); gr.addColorStop(0,c1); gr.addColorStop(1,c2); g.fillStyle = gr; g.fillRect(0,0,240,240); return cv.toDataURL(); };
+                const st = document.createElement('style');
+                st.textContent = '.user-img{width:72px;height:72px;object-fit:cover;border-radius:12px;margin:0 6px 6px 0}';
+                document.head.appendChild(st);
                 appendUserMsg('この4枚の違いを教えて', [mk('#8ab4f8','#4285f4'), mk('#f9ab78','#e8710a'), mk('#81c995','#1e8e3e'), mk('#c58af9','#7b5cd6')]);
                 appendAiMsg('1枚目は青系の寒色、2枚目はオレンジの暖色で印象が大きく違います。3枚目は緑、4枚目は紫のグラデーションです。');
             }
