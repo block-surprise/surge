@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132215";
+        const APP_VERSION = "202612132218";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -450,6 +450,8 @@
 #live-overlay.mini .live-ctl{width:46px;height:46px}
 #live-overlay.mini .live-end{width:52px;height:52px}
 #live-overlay.mini{flex-direction:row;align-items:center}
+#live-overlay.mini .live-controls{display:flex;flex:none}
+#live-overlay.mini .live-stage{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -1106,6 +1108,7 @@
         }
         let liveMuted=false;
         function toggleLiveMini(){ liveEl('live-overlay').classList.toggle('mini'); }
+        document.addEventListener('click',e=>{ const ov=liveEl('live-overlay'); if(ov.classList.contains('mini') && ov.contains(e.target) && !e.target.closest('button')) ov.classList.remove('mini'); });
         const LIVE_VOICES=[['Aoede','アオエデ（明るい）'],['Puck','パック（元気）'],['Kore','コレ（しっかり）'],['Charon','カロン（落ち着いた）'],['Fenrir','フェンリル（力強い）'],['Leda','レダ（若い）'],['Orus','オルス（ firm ）'],['Zephyr','ゼファー（爽やか）']];
         function renderLiveVoices(){
             const box=liveEl('live-voices'); if(!box) return;
