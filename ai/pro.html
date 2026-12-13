@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132334";
+        const APP_VERSION = "202612132336";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -499,11 +499,11 @@
 [data-theme="dark"] #live-overlay.mini{background:rgba(24,27,36,.97);border-color:#2a2e3a}
 .ai-text a{color:#1a73e8;text-decoration:underline;word-break:break-all}
 
-#splash{position:fixed;inset:0;z-index:5000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(150deg,#4285f4,#7b5cd6 60%,#d96570);transition:opacity .42s}
+#splash{position:fixed;inset:0;z-index:5000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(180deg,#ffffff 0%,#f4f7ff 55%,#e8efff 100%);transition:opacity .42s}
 #splash.hide{opacity:0;pointer-events:none}
 #splash .splash-mark{width:92px;height:92px;border-radius:24px;overflow:hidden;animation:splashPop .55s cubic-bezier(.2,1.4,.4,1) both}
 #splash .splash-mark img{width:100%;height:100%;object-fit:cover;display:block}
-#splash .splash-name{color:#fff;font-size:24px;font-weight:900;letter-spacing:.14em;animation:splashPop .55s .08s cubic-bezier(.2,1.4,.4,1) both}
+#splash .splash-name{color:#1a1d24;font-size:24px;font-weight:900;letter-spacing:.14em;animation:splashPop .55s .08s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes splashPop{from{opacity:0;transform:scale(.7) translateY(14px)}to{opacity:1;transform:scale(1) translateY(0)}}
 </style>
 </head>
