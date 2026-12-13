@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132206";
+        const APP_VERSION = "202612132214";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -438,6 +438,18 @@
 .live-voices button{padding:9px 16px;font-size:13.5px;box-shadow:0 2px 8px rgba(20,28,50,.06)}
 .live-controls{margin-top:6px}
 .live-wave.listening i{animation:none}
+
+/* Live縮小表示 */
+#live-overlay.mini{inset:auto 12px calc(env(safe-area-inset-bottom) + 12px) 12px;border-radius:24px;padding:14px 16px;box-shadow:0 18px 50px rgba(20,28,50,.22);border:1px solid #e3e8f2;background:rgba(255,255,255,.96)}
+#live-overlay.mini .live-title,#live-overlay.mini .live-sub,#live-overlay.mini .live-voices{display:none}
+#live-overlay.mini .live-stage{flex:none;flex-direction:row;gap:14px;justify-content:flex-start}
+#live-overlay.mini .live-wave{height:44px;width:auto;gap:4px}
+#live-overlay.mini .live-wave i{width:5px}
+#live-overlay.mini .live-status{margin-top:0;font-size:13px;padding:7px 14px}
+#live-overlay.mini .live-controls{gap:12px;margin-left:auto}
+#live-overlay.mini .live-ctl{width:46px;height:46px}
+#live-overlay.mini .live-end{width:52px;height:52px}
+#live-overlay.mini{flex-direction:row;align-items:center}
 </style>
 </head>
 <body>
@@ -550,6 +562,9 @@
         <div class="live-controls">
             <button class="live-ctl" id="live-mute" onclick="toggleLiveMute()" aria-label="マイクのオン・オフ">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            </button>
+            <button class="live-ctl" id="live-mini" onclick="toggleLiveMini()" aria-label="縮小・拡大">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
             </button>
             <button class="live-end" onclick="stopLive()" aria-label="終了">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -1090,6 +1105,7 @@
             scrollToBottom();
         }
         let liveMuted=false;
+        function toggleLiveMini(){ liveEl('live-overlay').classList.toggle('mini'); }
         const LIVE_VOICES=[['Aoede','アオエデ（明るい）'],['Puck','パック（元気）'],['Kore','コレ（しっかり）'],['Charon','カロン（落ち着いた）'],['Fenrir','フェンリル（力強い）'],['Leda','レダ（若い）'],['Orus','オルス（ firm ）'],['Zephyr','ゼファー（爽やか）']];
         function renderLiveVoices(){
             const box=liveEl('live-voices'); if(!box) return;
@@ -1111,7 +1127,7 @@
         async function startLive(){
             if(liveOn) return;
             liveEl('live-overlay').classList.add('open');
-            liveMuted=false; liveTurns=[]; liveUserBuf=''; liveAiBuf=''; liveEl('live-mute').classList.remove('muted'); renderLiveVoices();
+            liveMuted=false; liveEl('live-overlay').classList.remove('mini'); liveTurns=[]; liveUserBuf=''; liveAiBuf=''; liveEl('live-mute').classList.remove('muted'); renderLiveVoices();
             liveStatus('接続中…');
             try{
                 const res=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({liveToken:true, voice:localStorage.getItem('surge_live_voice')||'Aoede'})});
