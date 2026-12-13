@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612140028";
+        const APP_VERSION = "202612140032";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -593,12 +593,14 @@
             <div class="tp-title">クラウド保存</div>
         </div>
         <div style="padding:20px 18px;max-width:560px;width:100%;margin:0 auto">
-            <p style="line-height:1.7;color:var(--text-sub)">同期コードを決めると、チャット履歴がクラウドに保存されます。別の端末で同じコードを入れると履歴が戻ります。コードは他人に教えないでください。</p>
-            <input id="sync-code" placeholder="同期コード（8文字以上）" style="width:100%;padding:14px;border:1.5px solid var(--border);border-radius:14px;font-size:16px;background:var(--bg-soft);color:var(--text-main);box-sizing:border-box">
+            <p style="line-height:1.7;color:var(--text-sub)">メールとパスワードでログインすると、チャット履歴がクラウドに保存されます。別の端末で同じアカウントにログインすると履歴が戻ります。</p>
+            <input id="sync-email" type="email" placeholder="メールアドレス" style="width:100%;padding:14px;border:1.5px solid var(--border);border-radius:14px;font-size:16px;background:var(--bg-soft);color:var(--text-main);box-sizing:border-box;margin-bottom:10px">
+            <input id="sync-pass" type="password" placeholder="パスワード（6文字以上）" style="width:100%;padding:14px;border:1.5px solid var(--border);border-radius:14px;font-size:16px;background:var(--bg-soft);color:var(--text-main);box-sizing:border-box">
             <div style="display:flex;gap:10px;margin-top:14px">
-                <button onclick="genSyncCode()" style="flex:1;padding:14px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg-main);color:var(--text-main);font-weight:700">コードを自動生成</button>
-                <button onclick="enableSync()" style="flex:1;padding:14px;border-radius:14px;border:none;background:var(--blue);color:#fff;font-weight:700">このコードで同期</button>
+                <button onclick="authSync(true)" style="flex:1;padding:14px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg-main);color:var(--text-main);font-weight:700">新規登録</button>
+                <button onclick="authSync(false)" style="flex:1;padding:14px;border-radius:14px;border:none;background:var(--blue);color:#fff;font-weight:700">ログイン</button>
             </div>
+            <button id="sync-logout" onclick="logoutSync()" style="width:100%;padding:12px;margin-top:10px;border-radius:14px;border:none;background:transparent;color:#d96570;font-weight:700;display:none">ログアウト</button>
             <div id="sync-status" style="margin-top:16px;color:var(--text-sub)"></div>
         </div>
     </div>
@@ -801,26 +803,34 @@
         }
         let syncTimer=null;
         function syncCode(){ return localStorage.getItem('surge_sync_code')||''; }
-        function openSyncPage(){ document.getElementById('sync-page').style.display='flex'; document.getElementById('sync-code').value=syncCode(); document.getElementById('sync-status').textContent=syncCode()?'同期中です。履歴が変わるたびに保存されます。':''; }
-        function genSyncCode(){ const c='surge-'+Math.random().toString(36).slice(2,8)+'-'+Math.random().toString(36).slice(2,8); document.getElementById('sync-code').value=c; }
-        async function syncRequest(action,data){
-            const r=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sync:{code:syncCode(),action,data}})});
-            return r.json();
-        }
-        async function enableSync(){
-            const c=document.getElementById('sync-code').value.trim();
-            if(c.length<8){ alert('コードは8文字以上にしてください'); return; }
-            localStorage.setItem('surge_sync_code',c);
-            const st=document.getElementById('sync-status'); st.textContent='同期中…';
+        function openSyncPage(){ document.getElementById('sync-page').style.display='flex'; const em=localStorage.getItem('surge_sync_email')||''; document.getElementById('sync-email').value=em; document.getElementById('sync-logout').style.display=syncCode()?'block':'none'; document.getElementById('sync-status').textContent=syncCode()?('ログイン中：'+em+'（履歴が変わるたびに保存されます）'):''; }
+        async function authSync(signup){
+            const email=document.getElementById('sync-email').value.trim();
+            const pass=document.getElementById('sync-pass').value;
+            const st=document.getElementById('sync-status');
+            if(!email||pass.length<6){ st.textContent='メールと6文字以上のパスワードを入れてください。'; return; }
+            st.textContent='処理中…';
             try{
+                const ep=signup?'signUp':'signInWithPassword';
+                const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:'+ep+'?key=AIzaSyDFpQp6uHYBzjiIgtNNFJM0shX7rdXjyu8',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pass,returnSecureToken:true})});
+                const d=await r.json();
+                if(!r.ok) throw new Error(d.error&&d.error.message||'error');
+                localStorage.setItem('surge_sync_code','uid-'+d.localId);
+                localStorage.setItem('surge_sync_email',email);
                 const res=await syncRequest('load');
                 const local=JSON.parse(localStorage.getItem('surge_chats')||'{}');
                 const merged={...(res.data||{}),...local};
                 localStorage.setItem('surge_chats',JSON.stringify(merged));
                 await syncRequest('save',merged);
                 refreshHistoryList();
-                st.textContent='同期できました。履歴が変わるたびに保存されます。';
-            }catch(e){ st.textContent='同期に失敗しました。時間をおいて試してください。'; }
+                document.getElementById('sync-logout').style.display='block';
+                st.textContent='ログインできました。履歴が変わるたびに保存されます。';
+            }catch(e){ st.textContent='失敗しました。メールとパスワードを確認してください。'; }
+        }
+        function logoutSync(){ localStorage.removeItem('surge_sync_code'); localStorage.removeItem('surge_sync_email'); document.getElementById('sync-logout').style.display='none'; document.getElementById('sync-status').textContent='ログアウトしました。'; }
+        async function syncRequest(action,data){
+            const r=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sync:{code:syncCode(),action,data}})});
+            return r.json();
         }
         function scheduleSyncSave(){
             if(!syncCode()) return;
