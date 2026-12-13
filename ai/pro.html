@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612140022";
+        const APP_VERSION = "202612140028";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -570,6 +570,11 @@
                 <span>着せ替え</span>
                 <span style="margin-left:auto;color:var(--text-sub)">›</span>
             </div>
+            <div class="theme-row" onclick="openSyncPage()">
+                <svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M19.4 15a7.5 7.5 0 0 0-13.7-3.6A5.5 5.5 0 0 0 7 22h11a4.5 4.5 0 0 0 1.4-7zM7 20a3.5 3.5 0 0 1-.6-6.9l.7-.2.3-.7A5.5 5.5 0 0 1 17.3 14l.2.8.8.2A2.5 2.5 0 0 1 18 20H7z"/></svg>
+                <span>クラウド保存</span>
+                <span style="margin-left:auto;color:var(--text-sub)">›</span>
+            </div>
             <div class="mini-links">
                 <a href="promo.html">紹介ページ</a><span>・</span><a href="help.html">ヘルプ</a>
             </div>
@@ -582,6 +587,21 @@
     </div>
     </nav>
     <div id="backdrop" onclick="toggleSidebar()"></div>
+    <div id="sync-page" style="position:fixed;inset:0;z-index:3000;background:var(--bg-main);display:none;flex-direction:column">
+        <div class="tp-bar" style="display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;border-bottom:1px solid var(--border)">
+            <button class="icon-btn" onclick="document.getElementById('sync-page').style.display='none'" aria-label="戻る"><svg width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button>
+            <div class="tp-title">クラウド保存</div>
+        </div>
+        <div style="padding:20px 18px;max-width:560px;width:100%;margin:0 auto">
+            <p style="line-height:1.7;color:var(--text-sub)">同期コードを決めると、チャット履歴がクラウドに保存されます。別の端末で同じコードを入れると履歴が戻ります。コードは他人に教えないでください。</p>
+            <input id="sync-code" placeholder="同期コード（8文字以上）" style="width:100%;padding:14px;border:1.5px solid var(--border);border-radius:14px;font-size:16px;background:var(--bg-soft);color:var(--text-main);box-sizing:border-box">
+            <div style="display:flex;gap:10px;margin-top:14px">
+                <button onclick="genSyncCode()" style="flex:1;padding:14px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg-main);color:var(--text-main);font-weight:700">コードを自動生成</button>
+                <button onclick="enableSync()" style="flex:1;padding:14px;border-radius:14px;border:none;background:var(--blue);color:#fff;font-weight:700">このコードで同期</button>
+            </div>
+            <div id="sync-status" style="margin-top:16px;color:var(--text-sub)"></div>
+        </div>
+    </div>
     <div id="theme-page">
         <div class="tp-bar">
             <button class="icon-btn" onclick="closeThemePage()" aria-label="戻る"><svg width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button>
@@ -779,6 +799,34 @@
             localStorage.setItem('surge_color', t.id);
             document.querySelectorAll('.swatch').forEach(b=>b.classList.toggle('on', b.dataset.id===t.id));
         }
+        let syncTimer=null;
+        function syncCode(){ return localStorage.getItem('surge_sync_code')||''; }
+        function openSyncPage(){ document.getElementById('sync-page').style.display='flex'; document.getElementById('sync-code').value=syncCode(); document.getElementById('sync-status').textContent=syncCode()?'同期中です。履歴が変わるたびに保存されます。':''; }
+        function genSyncCode(){ const c='surge-'+Math.random().toString(36).slice(2,8)+'-'+Math.random().toString(36).slice(2,8); document.getElementById('sync-code').value=c; }
+        async function syncRequest(action,data){
+            const r=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sync:{code:syncCode(),action,data}})});
+            return r.json();
+        }
+        async function enableSync(){
+            const c=document.getElementById('sync-code').value.trim();
+            if(c.length<8){ alert('コードは8文字以上にしてください'); return; }
+            localStorage.setItem('surge_sync_code',c);
+            const st=document.getElementById('sync-status'); st.textContent='同期中…';
+            try{
+                const res=await syncRequest('load');
+                const local=JSON.parse(localStorage.getItem('surge_chats')||'{}');
+                const merged={...(res.data||{}),...local};
+                localStorage.setItem('surge_chats',JSON.stringify(merged));
+                await syncRequest('save',merged);
+                refreshHistoryList();
+                st.textContent='同期できました。履歴が変わるたびに保存されます。';
+            }catch(e){ st.textContent='同期に失敗しました。時間をおいて試してください。'; }
+        }
+        function scheduleSyncSave(){
+            if(!syncCode()) return;
+            clearTimeout(syncTimer);
+            syncTimer=setTimeout(()=>{ syncRequest('save',JSON.parse(localStorage.getItem('surge_chats')||'{}')).catch(()=>{}); },1500);
+        }
         function openThemePage(){
             const box=document.getElementById('theme-cards'); box.innerHTML='';
             const cur=localStorage.getItem('surge_color')||'surge';
@@ -872,6 +920,7 @@
                 if ((!cur || cur === '{}') && bak && bak !== '{}') localStorage.setItem('surge_chats', bak);
                 else if (cur && cur !== '{}') localStorage.setItem('surge_chats_backup', cur);
             } catch(e) {}
+            scheduleSyncSave();
             const historyList = document.getElementById('history-list');
             historyList.innerHTML = "";
             const allChats = JSON.parse(localStorage.getItem('surge_chats') || '{}');
