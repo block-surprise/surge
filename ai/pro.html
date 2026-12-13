@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132011";
+        const APP_VERSION = "202612132012";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -1043,6 +1043,100 @@
             input.focus();
             input.setSelectionRange(input.value.length, input.value.length);
         }
-    </script>
+            // ---------- Gemini Live 音声会話 ----------
+        let liveWs=null, liveStream=null, liveCtx=null, liveNode=null, livePlayCtx=null, livePlayAt=0, liveOn=false;
+        const liveEl=id=>document.getElementById(id);
+        function liveStatus(t){ liveEl('live-status').textContent=t; }
+        function liveLine(cls,text){
+            const box=liveEl('live-transcript');
+            let last=box.lastElementChild;
+            if(!last||last.className!==cls||last.dataset.done){ last=document.createElement('div'); last.className=cls; box.appendChild(last); }
+            last.textContent+=text; box.scrollTop=box.scrollHeight;
+        }
+        function liveDone(){ const box=liveEl('live-transcript'); if(box.lastElementChild) box.lastElementChild.dataset.done='1'; }
+        async function startLive(){
+            if(liveOn) return;
+            liveEl('live-overlay').classList.add('open');
+            liveEl('live-transcript').innerHTML='';
+            liveStatus('接続中…');
+            try{
+                const res=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({liveToken:true})});
+                const data=await res.json();
+                if(!data.token) throw new Error(data.error||'トークンを取得できませんでした');
+                liveStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+                liveCtx=new (window.AudioContext||window.webkitAudioContext)();
+                livePlayCtx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:24000});
+                livePlayAt=0;
+                const url='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token='+encodeURIComponent(data.token);
+                liveWs=new WebSocket(url);
+                liveWs.onopen=()=>{ liveWs.send(JSON.stringify({setup:{model:'models/'+data.model}})); };
+                liveWs.onmessage=async ev=>{
+                    let msg; try{ msg=JSON.parse(typeof ev.data==='string'?ev.data:await ev.data.text()); }catch(e){ return; }
+                    if(msg.setupComplete){ liveOn=true; liveStatus('話しかけてください'); liveEl('live-orb').className='live-orb listening'; startMicSend(); return; }
+                    const sc=msg.serverContent;
+                    if(sc){
+                        if(sc.inputTranscription?.text) liveLine('me',sc.inputTranscription.text);
+                        if(sc.outputTranscription?.text) liveLine('ai',sc.outputTranscription.text);
+                        const parts=sc.modelTurn?.parts||[];
+                        for(const part of parts){
+                            if(part.inlineData?.data) playPcm(part.inlineData.data);
+                            if(part.text) liveLine('ai',part.text);
+                        }
+                        if(sc.turnComplete){ liveDone(); liveStatus('話しかけてください'); liveEl('live-orb').className='live-orb listening'; }
+                        if(sc.interrupted){ livePlayAt=0; }
+                    }
+                };
+                liveWs.onclose=()=>{ if(liveEl('live-overlay').classList.contains('open')) liveStatus('接続が切れました'); cleanupLive(false); };
+                liveWs.onerror=()=>{ liveStatus('接続できませんでした'); };
+            }catch(e){ liveStatus('開始できませんでした：'+e.message); }
+        }
+        function startMicSend(){
+            const src=liveCtx.createMediaStreamSource(liveStream);
+            liveNode=liveCtx.createScriptProcessor(4096,1,1);
+            const ratio=liveCtx.sampleRate/16000;
+            liveNode.onaudioprocess=e=>{
+                if(!liveWs||liveWs.readyState!==1) return;
+                const input=e.inputBuffer.getChannelData(0);
+                const outLen=Math.floor(input.length/ratio);
+                const pcm=new Int16Array(outLen);
+                for(let i=0;i<outLen;i++){
+                    const v=Math.max(-1,Math.min(1,input[Math.floor(i*ratio)]));
+                    pcm[i]=v<0?v*0x8000:v*0x7FFF;
+                }
+                let bin=''; const bytes=new Uint8Array(pcm.buffer);
+                for(let i=0;i<bytes.length;i+=8192) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+                liveWs.send(JSON.stringify({realtimeInput:{audio:{data:btoa(bin),mimeType:'audio/pcm;rate=16000'}}}));
+            };
+            src.connect(liveNode); liveNode.connect(liveCtx.destination);
+        }
+        function playPcm(b64){
+            try{
+                const bin=atob(b64); const bytes=new Uint8Array(bin.length);
+                for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+                const pcm=new Int16Array(bytes.buffer);
+                const buf=livePlayCtx.createBuffer(1,pcm.length,24000);
+                const ch=buf.getChannelData(0);
+                for(let i=0;i<pcm.length;i++) ch[i]=pcm[i]/32768;
+                const node=livePlayCtx.createBufferSource(); node.buffer=buf; node.connect(livePlayCtx.destination);
+                const now=livePlayCtx.currentTime;
+                if(livePlayAt<now) livePlayAt=now+0.05;
+                node.start(livePlayAt); livePlayAt+=buf.duration;
+                liveEl('live-orb').className='live-orb speaking'; liveStatus('話しています…');
+            }catch(e){}
+        }
+        function cleanupLive(closeOverlay=true){
+            liveOn=false;
+            try{ liveNode&&liveNode.disconnect(); }catch(e){}
+            try{ liveStream&&liveStream.getTracks().forEach(t=>t.stop()); }catch(e){}
+            try{ liveCtx&&liveCtx.close(); }catch(e){}
+            try{ livePlayCtx&&livePlayCtx.close(); }catch(e){}
+            liveNode=liveStream=liveCtx=livePlayCtx=null;
+            if(closeOverlay) liveEl('live-overlay').classList.remove('open');
+        }
+        function stopLive(){
+            try{ liveWs&&liveWs.close(); }catch(e){}
+            liveWs=null; cleanupLive(true);
+        }
+</script>
 </body>
 </html>
