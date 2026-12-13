@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612140018";
+        const APP_VERSION = "202612140022";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -809,6 +809,7 @@
         };
 
         /* スワイプ：メニューを左へスワイプで閉じる／画面左端から右スワイプで開く */
+        function setupMic() {}
         function setupSwipe() {
             const sidebar = document.getElementById('sidebar');
             let sx = 0, sy = 0, tracking = false;
@@ -865,6 +866,12 @@
 
 
         function refreshHistoryList() {
+            try {
+                const cur = localStorage.getItem('surge_chats');
+                const bak = localStorage.getItem('surge_chats_backup');
+                if ((!cur || cur === '{}') && bak && bak !== '{}') localStorage.setItem('surge_chats', bak);
+                else if (cur && cur !== '{}') localStorage.setItem('surge_chats_backup', cur);
+            } catch(e) {}
             const historyList = document.getElementById('history-list');
             historyList.innerHTML = "";
             const allChats = JSON.parse(localStorage.getItem('surge_chats') || '{}');
