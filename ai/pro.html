@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132039";
+        const APP_VERSION = "202612132040";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -949,7 +949,7 @@
                     bodyEl.textContent = aiResponseText;
                 }
                 renderSources(aiId, sources);
-                chatHistory.push({ role: "user", parts: [{ text: image ? promptText + "（画像添付）" : promptText }] });
+                chatHistory.push({ role: "user", parts: [{ text: images.length ? promptText + "（画像添付）" : promptText }] });
                 chatHistory.push({ role: "model", parts: [{ text: aiResponseText }], sources: sources });
                 const allChats = JSON.parse(localStorage.getItem('surge_chats') || '{}');
                 allChats[currentChatId] = { title: allChats[currentChatId]?.title || promptText, messages: chatHistory };
