@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132149";
+        const APP_VERSION = "202612132153";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -1107,9 +1107,9 @@
                 const res=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({liveToken:true, voice:localStorage.getItem('surge_live_voice')||'Aoede'})});
                 const data=await res.json();
                 if(!data.token) throw new Error(data.error||'トークンを取得できませんでした');
-                liveStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+                liveStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:{exact:true},noiseSuppression:true,autoGainControl:true,channelCount:1}});
                 liveCtx=new (window.AudioContext||window.webkitAudioContext)();
-                livePlayCtx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:24000});
+                livePlayCtx=liveCtx;
                 livePlayAt=0;
                 const url='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token='+encodeURIComponent(data.token);
                 liveWs=new WebSocket(url);
@@ -1170,7 +1170,7 @@
                 for(let i=0;i<pcm.length;i++) ch[i]=pcm[i]/32768;
                 const node=livePlayCtx.createBufferSource(); node.buffer=buf; node.connect(livePlayCtx.destination);
                 const now=livePlayCtx.currentTime;
-                if(livePlayAt<now) livePlayAt=now+0.05;
+                if(livePlayAt<now+0.02) livePlayAt=now+0.35;
                 node.start(livePlayAt); livePlayAt+=buf.duration; liveSources.push(node); node.onended=()=>{ liveSources=liveSources.filter(n=>n!==node); };
                 liveEl('live-orb').className='live-wave speaking'; liveStatus('話しています…');
             }catch(e){}
@@ -1180,7 +1180,7 @@
             try{ liveNode&&liveNode.disconnect(); }catch(e){}
             try{ liveStream&&liveStream.getTracks().forEach(t=>t.stop()); }catch(e){}
             try{ liveCtx&&liveCtx.close(); }catch(e){}
-            try{ livePlayCtx&&livePlayCtx.close(); }catch(e){}
+            
             liveNode=liveStream=liveCtx=livePlayCtx=null;
             if(closeOverlay) liveEl('live-overlay').classList.remove('open');
         }
