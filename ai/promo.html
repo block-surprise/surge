@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <link rel="icon" type="image/png" href="icon-192.png">
 <script>
-    const APP_VERSION = "202612132036";
+    const APP_VERSION = "202612132039";
     (function () {
         try {
             fetch('version.json?ts=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(d => {
@@ -171,27 +171,15 @@ footer a{color:var(--sub)}
   <p class="lead">調べものから日常の質問まで。答えの根拠も一緒に返ってきます。</p>
   <div class="phones">
     <figure>
-      <div class="phone small"><div class="screen"><div class="mock">
-        <div class="m-head"><b>SURGE PRO</b><span class="dot"></span></div>
-        <div class="m-body"><div class="q">富士山の高さは？</div><div class="a">富士山の標高は<b>3,776m</b>で、日本で一番高い山です。静岡県と山梨県にまたがり、夏には多くの登山者が訪れます<span class="cursor"></span><div class="acts"><span>コピー</span><span>共有</span><span>再生成</span></div></div></div>
-        <div class="m-input">＋　メッセージを入力<span class="live-dot">≋</span></div>
-      </div></div></div>
+      <div class="phone small"><div class="screen"><iframe src="./pro.html?demo=chat" title="すばやい返答" loading="lazy"></iframe></div></div>
       <figcaption>すばやい返答<small>文字が流れるように表示されます</small></figcaption>
     </figure>
     <figure>
-      <div class="phone small"><div class="screen"><div class="mock">
-        <div class="m-head"><b>SURGE PRO</b><span class="dot"></span></div>
-        <div class="m-body"><div class="q">明日の天気は？</div><div class="a">明日の東京は<b>雨</b>、最高7°C・最低5.6°Cの予報です。降水確率は100%なので、傘をお持ちください。</div><div class="src"><span>ウェザーニュース</span><span>Yahoo!天気</span><span>気象庁</span></div></div>
-        <div class="m-input">＋　メッセージを入力<span class="live-dot">≋</span></div>
-      </div></div></div>
+      <div class="phone small"><div class="screen"><iframe src="./pro.html?demo=weather" title="最新情報は出典付き" loading="lazy"></iframe></div></div>
       <figcaption>最新情報は出典付き<small>天気・電車の遅延・ニュースも</small></figcaption>
     </figure>
     <figure>
-      <div class="phone small"><div class="screen"><div class="mock">
-        <div class="m-head"><b>SURGE PRO</b><span class="dot"></span></div>
-        <div class="m-body"><div class="imgs"><i style="background:linear-gradient(135deg,#8ab4f8,#4285f4)"></i><i style="background:linear-gradient(135deg,#f9ab78,#e8710a)"></i><i style="background:linear-gradient(135deg,#81c995,#1e8e3e)"></i><i style="background:linear-gradient(135deg,#c58af9,#7b5cd6)"></i></div><div class="q">この4枚の違いを教えて</div><div class="a">1枚目は青系の寒色、2枚目はオレンジの暖色で、印象が大きく違います。3枚目は…</div></div>
-        <div class="m-input">＋　メッセージを入力<span class="live-dot">≋</span></div>
-      </div></div></div>
+      <div class="phone small"><div class="screen"><iframe src="./pro.html?demo=image" title="画像を複数添付" loading="lazy"></iframe></div></div>
       <figcaption>画像を複数添付<small>最大10枚までまとめて質問</small></figcaption>
     </figure>
   </div>

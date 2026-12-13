@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132036";
+        const APP_VERSION = "202612132039";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -1156,6 +1156,30 @@
             try{ liveWs&&liveWs.close(); }catch(e){}
             liveWs=null; cleanupLive(true);
         }
+        // 宣伝ページ用デモ表示（?demo=chat|weather|image）
+        (function demoMode(){
+            const demo = new URLSearchParams(location.search).get('demo');
+            if (!demo) return;
+            const iv = document.getElementById('initial-view');
+            if (iv) iv.remove();
+            document.getElementById('new-chat-btn').style.display = 'flex';
+            if (demo === 'chat') {
+                appendUserMsg('富士山の高さは？');
+                appendAiMsg('富士山の標高は3,776mで、日本で一番高い山です。静岡県と山梨県にまたがっていて、夏には多くの登山者が訪れます。');
+            } else if (demo === 'weather') {
+                appendUserMsg('明日の天気は？');
+                const id = appendAiMsg('明日の東京は雨、最高7°C・最低5.6°Cの予報です。降水確率は100%なので、傘をお持ちください。');
+                renderSources(id, [
+                    { title: '東京の天気予報 - ウェザーニュース', uri: 'https://weathernews.jp/' },
+                    { title: '東京の天気 - Yahoo!天気', uri: 'https://weather.yahoo.co.jp/' },
+                    { title: '気象庁 天気予報', uri: 'https://www.jma.go.jp/' }
+                ]);
+            } else if (demo === 'image') {
+                const mk = (c1, c2) => { const cv = document.createElement('canvas'); cv.width = cv.height = 240; const g = cv.getContext('2d'); const gr = g.createLinearGradient(0,0,240,240); gr.addColorStop(0,c1); gr.addColorStop(1,c2); g.fillStyle = gr; g.fillRect(0,0,240,240); return cv.toDataURL(); };
+                appendUserMsg('この4枚の違いを教えて', [mk('#8ab4f8','#4285f4'), mk('#f9ab78','#e8710a'), mk('#81c995','#1e8e3e'), mk('#c58af9','#7b5cd6')]);
+                appendAiMsg('1枚目は青系の寒色、2枚目はオレンジの暖色で印象が大きく違います。3枚目は緑、4枚目は紫のグラデーションです。');
+            }
+        })();
 </script>
 </body>
 </html>
