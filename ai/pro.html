@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132327";
+        const APP_VERSION = "202612132330";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -1143,7 +1143,7 @@
         let liveWs=null, liveStream=null, liveCtx=null, liveNode=null, livePlayCtx=null, livePlayAt=0, liveOn=false, liveSources=[];
         const liveEl=id=>document.getElementById(id);
         function liveStatus(t){ liveEl('live-status').textContent=t; }
-        let liveTurns=[], liveUserBuf='', liveAiBuf='', liveChatId=null;
+        let liveTurns=[], liveUserBuf='', liveAiBuf='', liveChatId=null, liveSources=[];
         function liveLine(cls,text){ if(cls==='me') liveUserBuf+=text; else liveAiBuf+=text; }
         function liveDone(){
             const u=liveUserBuf.trim(), a=liveAiBuf.trim();
@@ -1163,7 +1163,7 @@
                 document.getElementById('new-chat-btn').style.display='flex';
             }
             liveTurns.forEach(t=>{
-                if(sameChat){ if(t.role==='user') appendUserMsg(t.text); else appendAiMsg(t.text); }
+                if(sameChat){ if(t.role==='user') appendUserMsg(t.text); else { const aid=appendAiMsg(t.text); if(liveSources.length && /天気|電車|遅延|運行|雨|気温/.test(t.text)) renderSources(aid,liveSources); } }
                 msgs.push({role:t.role,parts:[{text:t.text}]});
             });
             const firstUser=liveTurns.find(t=>t.role==='user');
@@ -1249,7 +1249,7 @@
                         fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({history:[],inputs:'東京の今日と明日の天気、首都圏の電車の運行・遅延状況を、事実だけ短く教えて'})})
                           .then(r=>r.json()).then(d=>{
                             const t=(Array.isArray(d)?d[0].generated_text:d.generated_text)||'';
-                            const srcs=((Array.isArray(d)?d[0].sources:d.sources)||[]).slice(0,4).map(x=>x.title).filter(Boolean).join('、');
+                            liveSources=((Array.isArray(d)?d[0].sources:d.sources)||[]).slice(0,8); const srcs=liveSources.slice(0,4).map(x=>x.title).filter(Boolean).join('、');
                             if(t&&liveWs&&liveWs.readyState===1) liveWs.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:'（参考情報：'+t.replace(/^AI:\s*/,'')+'）天気や電車について聞かれたら、この情報をもとに答え、根拠として出典名（'+srcs+'）を口頭で添えてください。'}]}],turnComplete:false}}));
                           }).catch(()=>{});
                         return;
