@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132005";
+        const APP_VERSION = "202612132006";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -532,9 +532,6 @@
                 </button>
                 <input type="file" id="img-file" accept="image/*" style="display:none" onchange="onImageSelected(this)">
                 <textarea id="user-input" rows="1" placeholder="メッセージを入力" autocomplete="off"></textarea>
-                <button class="mic-btn" id="mic-btn" onclick="toggleMic()" aria-label="音声入力">
-                    <svg width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
-                </button>
                 <button class="live-btn" id="live-btn" onclick="startLive()" aria-label="Live音声会話">
                     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
                 </button>
@@ -684,28 +681,6 @@
         }
 
         /* 音声入力（対応ブラウザだけボタンを出す） */
-        let recog = null, micOn = false;
-        function setupMic() {
-            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SR) return;
-            document.getElementById('mic-btn').style.display = 'flex';
-            recog = new SR();
-            recog.lang = 'ja-JP';
-            recog.interimResults = false;
-            recog.onresult = e => {
-                const text = e.results[0][0].transcript;
-                const input = document.getElementById('user-input');
-                input.value = (input.value ? input.value + ' ' : '') + text;
-                autoResize(); updateSendBtn(); input.focus();
-            };
-            recog.onend = () => { micOn = false; document.getElementById('mic-btn').classList.remove('recording'); };
-            recog.onerror = () => { micOn = false; document.getElementById('mic-btn').classList.remove('recording'); };
-        }
-        function toggleMic() {
-            if (!recog) return;
-            if (micOn) { recog.stop(); return; }
-            try { recog.start(); micOn = true; document.getElementById('mic-btn').classList.add('recording'); } catch (e) {}
-        }
 
 
         function refreshHistoryList() {
