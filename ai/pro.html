@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132006";
+        const APP_VERSION = "202612132008";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -1008,6 +1008,10 @@
         const SEND_ICON = sendBtn.innerHTML;
         const STOP_ICON = '<svg width="20" height="20" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
         function updateSendBtn() {
+            const liveBtn = document.getElementById('live-btn');
+            const hasText = inputEl.value.trim().length > 0 || !!attachedImage;
+            if (liveBtn) liveBtn.style.display = (hasText || isSending) ? 'none' : 'flex';
+            sendBtn.style.display = (hasText || isSending) ? 'flex' : 'none';
             if (isSending) {
                 sendBtn.disabled = false;
                 sendBtn.innerHTML = STOP_ICON;
