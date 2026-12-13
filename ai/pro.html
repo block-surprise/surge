@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132310";
+        const APP_VERSION = "202612132324";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -1244,7 +1244,14 @@
                             const turns=chatHistory.slice(-20).map(m=>({role:m.role==='model'?'model':'user',parts:[{text:m.parts[0].text}]}));
                             liveWs.send(JSON.stringify({clientContent:{turns,turnComplete:false}}));
                         }
-                        startMicSend(); return;
+                        startMicSend();
+                        // 最新情報（天気・電車）を先に取得して文脈に入れる
+                        fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({history:[],inputs:'東京の今日と明日の天気、首都圏の電車の運行・遅延状況を、事実だけ短く教えて'})})
+                          .then(r=>r.json()).then(d=>{
+                            const t=(Array.isArray(d)?d[0].generated_text:d.generated_text)||'';
+                            if(t&&liveWs&&liveWs.readyState===1) liveWs.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:'（参考情報：'+t.replace(/^AI:\s*/,'')+'）天気や電車について聞かれたら、この情報をもとに答えてください。'}]}],turnComplete:false}}));
+                          }).catch(()=>{});
+                        return;
                     }
                     const sc=msg.serverContent;
                     if(sc){
