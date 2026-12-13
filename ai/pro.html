@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132018";
+        const APP_VERSION = "202612132020";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -438,6 +438,10 @@
         .live-status { margin-top:38px; font-size:17px; font-weight:700; letter-spacing:.04em; min-height:26px; text-align:center; color:#1a1d24; }
         .live-sub { margin-top:8px; font-size:12.5px; color:#9aa0a6; text-align:center; }
         .live-controls { display:flex; align-items:center; gap:22px; }
+        .live-voices { display:flex; gap:8px; overflow-x:auto; max-width:100%; padding:4px 2px 14px; scrollbar-width:none; }
+        .live-voices::-webkit-scrollbar { display:none; }
+        .live-voices button { flex:none; border:1px solid #e3e8f2; background:#f4f6fb; color:#3c4043; font-size:13px; font-weight:700; border-radius:999px; padding:8px 15px; cursor:pointer; }
+        .live-voices button.on { background:#1a1d24; color:#fff; border-color:#1a1d24; }
         .live-ctl { width:60px; height:60px; border-radius:50%; border:1px solid #e3e8f2; background:#f4f6fb; color:#1a1d24; cursor:pointer; display:flex; align-items:center; justify-content:center; }
         .live-ctl:active { transform:scale(.92); }
         .live-ctl.muted { background:#1a1d24; color:#fff; }
@@ -555,6 +559,7 @@
             <div class="live-status" id="live-status">接続中…</div>
             <div class="live-sub">そのまま話しかけてください。割り込みもできます</div>
         </div>
+        <div class="live-voices" id="live-voices"></div>
         <div class="live-controls">
             <button class="live-ctl" id="live-mute" onclick="toggleLiveMute()" aria-label="マイクのオン・オフ">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
@@ -1074,6 +1079,18 @@
         function liveLine(cls,text){}
         function liveDone(){}
         let liveMuted=false;
+        const LIVE_VOICES=[['Aoede','アオエデ（明るい）'],['Puck','パック（元気）'],['Kore','コレ（しっかり）'],['Charon','カロン（落ち着いた）'],['Fenrir','フェンリル（力強い）'],['Leda','レダ（若い）'],['Orus','オルス（ firm ）'],['Zephyr','ゼファー（爽やか）']];
+        function renderLiveVoices(){
+            const box=liveEl('live-voices'); if(!box) return;
+            const cur=localStorage.getItem('surge_live_voice')||'Aoede';
+            box.innerHTML='';
+            LIVE_VOICES.forEach(([id,label])=>{
+                const b=document.createElement('button'); b.textContent=label.replace(' firm ','しっかり');
+                if(id===cur) b.className='on';
+                b.onclick=async()=>{ localStorage.setItem('surge_live_voice',id); renderLiveVoices(); if(liveOn||liveWs){ stopLive(); setTimeout(startLive,350); } };
+                box.appendChild(b);
+            });
+        }
         function toggleLiveMute(){
             liveMuted=!liveMuted;
             if(liveStream) liveStream.getAudioTracks().forEach(t=>t.enabled=!liveMuted);
@@ -1083,10 +1100,10 @@
         async function startLive(){
             if(liveOn) return;
             liveEl('live-overlay').classList.add('open');
-            liveMuted=false; liveEl('live-mute').classList.remove('muted');
+            liveMuted=false; liveEl('live-mute').classList.remove('muted'); renderLiveVoices();
             liveStatus('接続中…');
             try{
-                const res=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({liveToken:true})});
+                const res=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({liveToken:true, voice:localStorage.getItem('surge_live_voice')||'Aoede'})});
                 const data=await res.json();
                 if(!data.token) throw new Error(data.error||'トークンを取得できませんでした');
                 liveStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
