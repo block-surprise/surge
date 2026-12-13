@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132009";
+        const APP_VERSION = "202612132011";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -421,7 +421,7 @@
         [data-theme="dark"] .install-tip { background: #26334d; color: #bcd2fb; }
     
         /* ---------- Live音声会話 ---------- */
-        .live-btn { flex:none; width:40px; height:40px; border:none; border-radius:50%; background:#1a1d24; color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+        .live-btn { flex:none; width:48px; height:48px; min-width:48px; border:none; border-radius:50%; background:#1a1d24; color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; }
         .live-btn:active { transform:scale(.92); }
         #live-overlay { position:fixed; inset:0; z-index:4000; background:var(--bg-color,#fff); display:none; flex-direction:column; align-items:center; padding:calc(env(safe-area-inset-top) + 28px) 26px calc(env(safe-area-inset-bottom) + 30px); }
         #live-overlay.open { display:flex; }
