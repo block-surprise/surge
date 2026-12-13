@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612140006";
+        const APP_VERSION = "202612140010";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -526,6 +526,17 @@
 .color-row span{font-size:14px;font-weight:600;margin-right:auto}
 .swatch{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
 .swatch.on{border-color:var(--text-main);transform:scale(1.12)}
+#theme-page{position:fixed;inset:0;z-index:3000;background:var(--bg-main);display:none;flex-direction:column}
+#theme-page.open{display:flex}
+#theme-page .tp-bar{display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;border-bottom:1px solid var(--border)}
+#theme-page .tp-title{font-size:18px;font-weight:800;margin-right:auto}
+#theme-page .tp-body{flex:1;overflow-y:auto;padding:18px 16px calc(env(safe-area-inset-bottom) + 24px)}
+.theme-card{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--bg-soft);border:2px solid transparent;border-radius:18px;padding:14px;margin-bottom:12px;cursor:pointer;color:var(--text-main)}
+.theme-card.on{border-color:var(--blue)}
+.theme-card .tc-swatch{width:52px;height:52px;border-radius:16px;flex:none}
+.theme-card .tc-name{font-size:16px;font-weight:700}
+.theme-card .tc-sub{font-size:12.5px;color:var(--text-sub);margin-top:2px}
+.theme-card .tc-check{margin-left:auto;font-weight:800;color:var(--blue)}
 </style>
 </head>
 <body>
@@ -554,7 +565,11 @@
                 <span>ダークモード</span>
                 <span class="switch" id="theme-switch"><span class="knob"></span></span>
             </div>
-            <div class="color-row"><span>着せ替え</span><div id="swatches" style="display:flex;gap:7px"></div></div>
+            <div class="theme-row" onclick="openThemePage()">
+                <svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.6-.2-1-.6-1.4-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2H17a4 4 0 0 0 4-4c0-4-4-7.3-9-7.3zM6.5 12a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>
+                <span>着せ替え</span>
+                <span style="margin-left:auto;color:var(--text-sub)">›</span>
+            </div>
             <div class="mini-links">
                 <a href="promo.html">紹介ページ</a><span>・</span><a href="help.html">ヘルプ</a>
             </div>
@@ -567,6 +582,14 @@
     </div>
     </nav>
     <div id="backdrop" onclick="toggleSidebar()"></div>
+    <div id="theme-page">
+        <div class="tp-bar">
+            <button class="icon-btn" onclick="closeThemePage()" aria-label="戻る"><svg width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button>
+            <div class="tp-title">着せ替え</div>
+            <button class="icon-btn" onclick="closeThemePage();startNewChat()" aria-label="新しいチャット"><svg width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+        </div>
+        <div class="tp-body" id="theme-cards"></div>
+    </div>
 
     <div id="main-container">
         <header>
@@ -724,28 +747,43 @@
         }
         function syncThemeIcon() { /* スイッチはCSSで状態表示するため処理なし */ }
         const COLOR_THEMES = [
-            { id:'surge', name:'SURGE', g:'linear-gradient(70deg,#4285f4,#9b72cb,#d96570)', blue:'#4285f4' },
-            { id:'ocean', name:'海', g:'linear-gradient(70deg,#0ea5e9,#2563eb)', blue:'#0284c7' },
-            { id:'sakura', name:'桜', g:'linear-gradient(70deg,#f9a8d4,#ec4899,#f43f5e)', blue:'#ec4899' },
-            { id:'forest', name:'森', g:'linear-gradient(70deg,#34d399,#059669,#0d9488)', blue:'#059669' },
-            { id:'sunset', name:'夕焼け', g:'linear-gradient(70deg,#f59e0b,#f97316,#ef4444)', blue:'#ea580c' },
-            { id:'mono', name:'モノクロ', g:'linear-gradient(70deg,#3f3f46,#18181b)', blue:'#3f3f46' },
+            { id:'surge', name:'SURGE', g:'linear-gradient(70deg,#4285f4,#9b72cb,#d96570)', blue:'#4285f4', bg:'#f7f8ff', side:'#eef0fb', soft:'#eef0fb' },
+            { id:'ocean', name:'海', g:'linear-gradient(70deg,#0ea5e9,#2563eb)', blue:'#0284c7', bg:'#f4faff', side:'#e6f3fc', soft:'#eaf5fd' },
+            { id:'sakura', name:'桜', g:'linear-gradient(70deg,#f9a8d4,#ec4899,#f43f5e)', blue:'#ec4899', bg:'#fff7fa', side:'#fdeef4', soft:'#fdf0f5' },
+            { id:'forest', name:'森', g:'linear-gradient(70deg,#34d399,#059669,#0d9488)', blue:'#059669', bg:'#f4fbf7', side:'#e6f5ec', soft:'#eaf6ef' },
+            { id:'sunset', name:'夕焼け', g:'linear-gradient(70deg,#f59e0b,#f97316,#ef4444)', blue:'#ea580c', bg:'#fff9f2', side:'#fdeedd', soft:'#fdf1e3' },
+            { id:'mono', name:'モノクロ', g:'linear-gradient(70deg,#3f3f46,#18181b)', blue:'#3f3f46', bg:'#fafafa', side:'#f0f0f0', soft:'#f4f4f5' },
         ];
         function applyColor(id) {
             const t = COLOR_THEMES.find(x=>x.id===id) || COLOR_THEMES[0];
             document.documentElement.style.setProperty('--surge-gradient', t.g);
             document.documentElement.style.setProperty('--blue', t.blue);
+            const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+            if (!dark) {
+                document.documentElement.style.setProperty('--bg-main', t.bg);
+                document.documentElement.style.setProperty('--bg-side', t.side);
+                document.documentElement.style.setProperty('--bg-soft', t.soft);
+            } else {
+                document.documentElement.style.removeProperty('--bg-main');
+                document.documentElement.style.removeProperty('--bg-side');
+                document.documentElement.style.removeProperty('--bg-soft');
+            }
             localStorage.setItem('surge_color', t.id);
             document.querySelectorAll('.swatch').forEach(b=>b.classList.toggle('on', b.dataset.id===t.id));
         }
-        (function initColor(){
-            const box = document.getElementById('swatches');
-            if (box) COLOR_THEMES.forEach(t=>{
-                const b=document.createElement('button'); b.className='swatch'; b.dataset.id=t.id; b.title=t.name; b.style.background=t.g;
-                b.onclick=()=>applyColor(t.id); box.appendChild(b);
+        function openThemePage(){
+            const box=document.getElementById('theme-cards'); box.innerHTML='';
+            const cur=localStorage.getItem('surge_color')||'surge';
+            COLOR_THEMES.forEach(t=>{
+                const c=document.createElement('button'); c.className='theme-card'+(t.id===cur?' on':'');
+                c.innerHTML='<span class="tc-swatch" style="background:'+t.g+'"></span><span><span class="tc-name">'+t.name+'</span><div class="tc-sub">吹き出し・ロゴ・背景の色</div></span>'+(t.id===cur?'<span class="tc-check">使用中</span>':'');
+                c.onclick=()=>{ applyColor(t.id); openThemePage(); };
+                box.appendChild(c);
             });
-            applyColor(localStorage.getItem('surge_color') || 'surge');
-        })();
+            document.getElementById('theme-page').classList.add('open');
+        }
+        function closeThemePage(){ document.getElementById('theme-page').classList.remove('open'); }
+        (function initColor(){ applyColor(localStorage.getItem('surge_color') || 'surge'); })();
 
         let initialHTML = '';
         window.onload = () => {
