@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612140014";
+        const APP_VERSION = "202612140018";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -158,7 +158,7 @@
 
         .user-msg { align-items: flex-end; }
         .user-text {
-            background: var(--surge-gradient); color: #fff;
+            background: var(--bubble-bg, var(--surge-gradient)); color: var(--bubble-text, #fff);
             padding: 13px 18px; border-radius: 22px 22px 6px 22px;
             max-width: 88%; line-height: 1.65; font-size: 15.5px;
             white-space: pre-wrap; word-break: break-word;
@@ -726,6 +726,8 @@
 
         /* テーマ（ダークモード） */
         function syncThemeColor() {
+            if (t.bubble) { document.documentElement.style.setProperty('--bubble-bg', t.bubble); document.documentElement.style.setProperty('--bubble-text', t.bubbleText); }
+            else { document.documentElement.style.removeProperty('--bubble-bg'); document.documentElement.style.removeProperty('--bubble-text'); }
             const dark = document.documentElement.getAttribute('data-theme') === 'dark';
             const meta = document.querySelector('meta[name="theme-color"]');
             if (meta) meta.setAttribute('content', dark ? '#131314' : '#ffffff');
@@ -738,6 +740,8 @@
             setTimeout(() => { splash.classList.add('hide'); setTimeout(() => { splash.remove(); syncThemeColor(); }, 420); }, 620);
         })();
         function toggleTheme() {
+            if (t.bubble) { document.documentElement.style.setProperty('--bubble-bg', t.bubble); document.documentElement.style.setProperty('--bubble-text', t.bubbleText); }
+            else { document.documentElement.style.removeProperty('--bubble-bg'); document.documentElement.style.removeProperty('--bubble-text'); }
             const dark = document.documentElement.getAttribute('data-theme') === 'dark';
             if (dark) { document.documentElement.removeAttribute('data-theme'); localStorage.setItem('surge_theme', 'light'); }
             else { document.documentElement.setAttribute('data-theme', 'dark'); localStorage.setItem('surge_theme', 'dark'); }
@@ -751,15 +755,17 @@
             { id:'sakura', name:'桜', g:'linear-gradient(70deg,#f9a8d4,#ec4899,#f43f5e)', blue:'#ec4899', bg:'#fff7fa', side:'#fdeef4', soft:'#fdf0f5' },
             { id:'forest', name:'森', g:'linear-gradient(70deg,#34d399,#059669,#0d9488)', blue:'#059669', bg:'#f4fbf7', side:'#e6f5ec', soft:'#eaf6ef' },
             { id:'sunset', name:'夕焼け', g:'linear-gradient(70deg,#f59e0b,#f97316,#ef4444)', blue:'#ea580c', bg:'#fff9f2', side:'#fdeedd', soft:'#fdf1e3' },
-            { id:'warm', name:'あたたか', g:'linear-gradient(70deg,#d97757,#c15f3c)', blue:'#c15f3c', bg:'#faf9f5', side:'#f0eee6', soft:'#f5f3ec' },
-            { id:'simple', name:'シンプル', g:'linear-gradient(70deg,#10a37f,#0d8a6a)', blue:'#10a37f', bg:'#ffffff', side:'#f9f9f9', soft:'#f4f4f4' },
-            { id:'sparkle', name:'きらめき', g:'linear-gradient(70deg,#4796e3,#9177c7,#d96570)', blue:'#4796e3', bg:'#f8fafd', side:'#eef2f9', soft:'#f0f4f9' },
+            { id:'warm', name:'あたたか', g:'linear-gradient(70deg,#d97757,#c15f3c)', blue:'#c15f3c', bg:'#faf9f5', side:'#f0eee6', soft:'#f5f3ec', bubble:'#f0eee6', bubbleText:'#1f1e1d' },
+            { id:'simple', name:'シンプル', g:'linear-gradient(70deg,#10a37f,#0d8a6a)', blue:'#10a37f', bg:'#ffffff', side:'#f9f9f9', soft:'#f4f4f4', bubble:'#f4f4f4', bubbleText:'#0d0d0d' },
+            { id:'sparkle', name:'きらめき', g:'linear-gradient(70deg,#4796e3,#9177c7,#d96570)', blue:'#4796e3', bg:'#f8fafd', side:'#eef2f9', soft:'#f0f4f9', bubble:'#e8eef7', bubbleText:'#1f1f1f' },
             { id:'mono', name:'モノクロ', g:'linear-gradient(70deg,#3f3f46,#18181b)', blue:'#3f3f46', bg:'#fafafa', side:'#f0f0f0', soft:'#f4f4f5' },
         ];
         function applyColor(id) {
             const t = COLOR_THEMES.find(x=>x.id===id) || COLOR_THEMES[0];
             document.documentElement.style.setProperty('--surge-gradient', t.g);
             document.documentElement.style.setProperty('--blue', t.blue);
+            if (t.bubble) { document.documentElement.style.setProperty('--bubble-bg', t.bubble); document.documentElement.style.setProperty('--bubble-text', t.bubbleText); }
+            else { document.documentElement.style.removeProperty('--bubble-bg'); document.documentElement.style.removeProperty('--bubble-text'); }
             const dark = document.documentElement.getAttribute('data-theme') === 'dark';
             if (!dark) {
                 document.documentElement.style.setProperty('--bg-main', t.bg);
