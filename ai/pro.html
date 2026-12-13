@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132221";
+        const APP_VERSION = "202612132226";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -460,6 +460,15 @@
 #live-overlay.mini .live-controls{gap:8px}
 #live-overlay.mini .live-ctl{width:42px;height:42px}
 #live-overlay.mini .live-end{width:46px;height:46px}
+
+/* Liveデザイン最終調整 */
+.live-title{color:#8a93a6}
+.live-wave{position:relative;padding:26px 30px;border-radius:36px;background:rgba(255,255,255,.72);box-shadow:0 24px 60px rgba(66,99,180,.16),inset 0 0 0 1px rgba(180,200,240,.5);backdrop-filter:blur(10px)}
+.live-voices button{background:rgba(255,255,255,.85)}
+.live-ctl{background:rgba(255,255,255,.9);box-shadow:0 8px 24px rgba(20,28,50,.10)}
+.live-end{box-shadow:0 14px 34px rgba(229,72,77,.38)}
+#live-overlay.mini .live-wave{padding:0;background:none;box-shadow:none;backdrop-filter:none;border-radius:0}
+#live-overlay.mini{box-shadow:0 18px 50px rgba(66,99,180,.20)}
 </style>
 </head>
 <body>
