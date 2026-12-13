@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132336";
+        const APP_VERSION = "202612132340";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -508,7 +508,10 @@
 </style>
 </head>
 <body>
-    <div id="splash"><div class="splash-mark"><img src="icon-192.png" alt="SURGE PRO"></div><div class="splash-name">SURGE PRO</div></div>
+    <div id="splash">
+        <div class="splash-mark"><img src="icon-192.png" alt="SURGE PRO"></div>
+        <div class="splash-name">SURGE PRO</div>
+    </div>
 
 
     <nav id="sidebar" class="closed">
@@ -687,8 +690,8 @@
             const saved = localStorage.getItem('surge_theme');
             const dark = saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
             if (dark) document.documentElement.setAttribute('data-theme', 'dark');
-            const splash=document.getElementById('splash');
-            setTimeout(()=>{ if(splash){ splash.classList.add('hide'); setTimeout(()=>splash.remove(),450); } syncThemeColor(); },620);
+            const splash = document.getElementById('splash');
+            setTimeout(() => { splash.classList.add('hide'); setTimeout(() => { splash.remove(); syncThemeColor(); }, 420); }, 620);
         })();
         function toggleTheme() {
             const dark = document.documentElement.getAttribute('data-theme') === 'dark';
