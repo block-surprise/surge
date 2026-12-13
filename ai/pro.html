@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612140032";
+        const APP_VERSION = "202612140036";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -602,6 +602,12 @@
             </div>
             <button id="sync-logout" onclick="logoutSync()" style="width:100%;padding:12px;margin-top:10px;border-radius:14px;border:none;background:transparent;color:#d96570;font-weight:700;display:none">ログアウト</button>
             <div id="sync-status" style="margin-top:16px;color:var(--text-sub)"></div>
+            <div style="margin-top:26px;font-weight:800">保存先</div>
+            <div id="save-mode" style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+                <button data-mode="both" onclick="setSaveMode('both')" style="padding:14px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg-main);color:var(--text-main);font-weight:700;text-align:left">クラウド＋端末（おすすめ）</button>
+                <button data-mode="cloud" onclick="setSaveMode('cloud')" style="padding:14px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg-main);color:var(--text-main);font-weight:700;text-align:left">クラウドのみ</button>
+                <button data-mode="device" onclick="setSaveMode('device')" style="padding:14px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg-main);color:var(--text-main);font-weight:700;text-align:left">端末のみ</button>
+            </div>
         </div>
     </div>
     <div id="theme-page">
@@ -803,7 +809,7 @@
         }
         let syncTimer=null;
         function syncCode(){ return localStorage.getItem('surge_sync_code')||''; }
-        function openSyncPage(){ document.getElementById('sync-page').style.display='flex'; const em=localStorage.getItem('surge_sync_email')||''; document.getElementById('sync-email').value=em; document.getElementById('sync-logout').style.display=syncCode()?'block':'none'; document.getElementById('sync-status').textContent=syncCode()?('ログイン中：'+em+'（履歴が変わるたびに保存されます）'):''; }
+        function openSyncPage(){ document.getElementById('sync-page').style.display='flex'; const em=localStorage.getItem('surge_sync_email')||''; document.getElementById('sync-email').value=em; document.getElementById('sync-logout').style.display=syncCode()?'block':'none'; document.getElementById('sync-status').textContent=syncCode()?('ログイン中：'+em+'（履歴が変わるたびに保存されます）'):''; paintSaveMode(); }
         async function authSync(signup){
             const email=document.getElementById('sync-email').value.trim();
             const pass=document.getElementById('sync-pass').value;
@@ -827,15 +833,18 @@
                 st.textContent='ログインできました。履歴が変わるたびに保存されます。';
             }catch(e){ st.textContent='失敗しました。メールとパスワードを確認してください。'; }
         }
+        function saveMode(){ return localStorage.getItem('surge_save_mode')||'both'; }
+        function setSaveMode(m){ localStorage.setItem('surge_save_mode',m); paintSaveMode(); if(m!=='device') scheduleSyncSave(); }
+        function paintSaveMode(){ document.querySelectorAll('#save-mode button').forEach(b=>{ const on=b.dataset.mode===saveMode(); b.style.borderColor=on?'var(--blue)':'var(--border)'; b.style.background=on?'var(--bg-soft)':'var(--bg-main)'; }); }
         function logoutSync(){ localStorage.removeItem('surge_sync_code'); localStorage.removeItem('surge_sync_email'); document.getElementById('sync-logout').style.display='none'; document.getElementById('sync-status').textContent='ログアウトしました。'; }
         async function syncRequest(action,data){
             const r=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sync:{code:syncCode(),action,data}})});
             return r.json();
         }
         function scheduleSyncSave(){
-            if(!syncCode()) return;
+            if(!syncCode() || saveMode()==='device') return;
             clearTimeout(syncTimer);
-            syncTimer=setTimeout(()=>{ syncRequest('save',JSON.parse(localStorage.getItem('surge_chats')||'{}')).catch(()=>{}); },1500);
+            syncTimer=setTimeout(async()=>{ try{ await syncRequest('save',JSON.parse(localStorage.getItem('surge_chats')||'{}')); if(saveMode()==='cloud'){ localStorage.removeItem('surge_chats_backup'); } }catch(e){} },1500);
         }
         function openThemePage(){
             const box=document.getElementById('theme-cards'); box.innerHTML='';
