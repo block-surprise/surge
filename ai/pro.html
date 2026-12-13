@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132012";
+        const APP_VERSION = "202612132014";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -229,8 +229,8 @@
         }
         .input-wrapper {
             width: 100%; max-width: 768px; background: var(--bg-soft);
-            border-radius: 28px; padding: 8px 8px 8px 20px;
-            display: flex; align-items: flex-end; gap: 6px;
+            border-radius: 28px; padding: 8px 8px 8px 6px;
+            display: flex; align-items: flex-end; gap: 2px;
             border: 2px solid transparent; transition: .2s;
         }
         .input-wrapper:focus-within { background: #fff; border-color: #b9cdf5; box-shadow: var(--shadow); }
@@ -314,7 +314,7 @@
 
         /* ---------- 画像添付・出典 ---------- */
         .attach-btn {
-            width: 44px; height: 48px; min-width: 44px; border-radius: 50%;
+            width: 40px; height: 48px; min-width: 40px; border-radius: 50%;
             border: none; cursor: pointer; flex-shrink: 0; align-self: center;
             display: flex; align-items: center; justify-content: center;
             background: transparent; color: var(--text-sub); transition: background .15s, transform .1s;
@@ -326,7 +326,9 @@
             padding: 8px 12px; margin-bottom: 8px; border-radius: 16px;
             background: var(--surface, #f4f6fb); border: 1px solid var(--border-color, #e3e8f2);
         }
-        .img-preview.show { display: flex; }
+        .img-preview.show { display: flex; flex-wrap: wrap; }
+        .img-chip { position: relative; }
+        .img-chip button { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; border: none; background: #1a1d24; color: #fff; cursor: pointer; line-height: 1; }
         .img-preview img { width: 52px; height: 52px; object-fit: cover; border-radius: 10px; }
         .img-preview .img-name { flex: 1; font-size: 13px; color: var(--text-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .img-preview .img-remove {
@@ -521,16 +523,12 @@
         </button>
 
         <div class="bottom-area">
-            <div class="img-preview" id="img-preview">
-                <img id="img-preview-thumb" alt="">
-                <span class="img-name">画像を添付中</span>
-                <button class="img-remove" onclick="clearAttachedImage()" aria-label="画像を取り消す">×</button>
-            </div>
+            <div class="img-preview" id="img-preview"></div>
             <div class="input-wrapper">
                 <button class="attach-btn" id="attach-btn" onclick="document.getElementById('img-file').click()" aria-label="画像を添付">
                     <svg width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
                 </button>
-                <input type="file" id="img-file" accept="image/*" style="display:none" onchange="onImageSelected(this)">
+                <input type="file" id="img-file" accept="image/*" multiple style="display:none" onchange="onImageSelected(this)">
                 <textarea id="user-input" rows="1" placeholder="メッセージを入力" autocomplete="off"></textarea>
                 <button class="live-btn" id="live-btn" onclick="startLive()" aria-label="Live音声会話">
                     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
@@ -558,36 +556,47 @@
         let chatHistory = [];
         let isSending = false;
         let abortCtl = null;
-        let attachedImage = null; // { mimeType, data, dataUrl }
+        let attachedImages = []; // [{ mimeType, data, dataUrl }]
 
         function onImageSelected(input) {
-            const file = input.files && input.files[0];
+            const files = Array.from(input.files || []);
             input.value = '';
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => {
-                const img = new Image();
-                img.onload = () => {
-                    const max = 1024;
-                    const scale = Math.min(1, max / Math.max(img.width, img.height));
-                    const canvas = document.createElement('canvas');
-                    canvas.width = Math.round(img.width * scale);
-                    canvas.height = Math.round(img.height * scale);
-                    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-                    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-                    attachedImage = { mimeType: 'image/jpeg', data: dataUrl.split(',')[1], dataUrl };
-                    document.getElementById('img-preview-thumb').src = dataUrl;
-                    document.getElementById('img-preview').classList.add('show');
-                    updateSendBtn();
+            files.slice(0, 10 - attachedImages.length).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const max = 1024;
+                        const scale = Math.min(1, max / Math.max(img.width, img.height));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.round(img.width * scale);
+                        canvas.height = Math.round(img.height * scale);
+                        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                        attachedImages.push({ mimeType: 'image/jpeg', data: dataUrl.split(',')[1], dataUrl });
+                        renderAttachedImages();
+                    };
+                    img.src = reader.result;
                 };
-                img.src = reader.result;
-            };
-            reader.readAsDataURL(file);
+                reader.readAsDataURL(file);
+            });
+        }
+        function renderAttachedImages() {
+            const box = document.getElementById('img-preview');
+            box.innerHTML = '';
+            attachedImages.forEach((im, i) => {
+                const chip = document.createElement('div'); chip.className = 'img-chip';
+                const img = document.createElement('img'); img.src = im.dataUrl; img.alt = '';
+                const btn = document.createElement('button'); btn.textContent = '×'; btn.setAttribute('aria-label', '画像を取り消す');
+                btn.onclick = () => { attachedImages.splice(i, 1); renderAttachedImages(); };
+                chip.appendChild(img); chip.appendChild(btn); box.appendChild(chip);
+            });
+            box.classList.toggle('show', attachedImages.length > 0);
+            updateSendBtn();
         }
         function clearAttachedImage() {
-            attachedImage = null;
-            document.getElementById('img-preview').classList.remove('show');
-            updateSendBtn();
+            attachedImages = [];
+            renderAttachedImages();
         }
 
         /* テーマ（ダークモード） */
@@ -779,18 +788,18 @@
             return wrap;
         }
 
-        function appendUserMsg(text, imageDataUrl = null) {
+        function appendUserMsg(text, imageDataUrls = null) {
             const wrap = document.createElement('div');
             wrap.className = 'message user-msg';
             const bubble = document.createElement('div');
             bubble.className = 'user-text';
-            if (imageDataUrl) {
+            (Array.isArray(imageDataUrls) ? imageDataUrls : (imageDataUrls ? [imageDataUrls] : [])).forEach(u => {
                 const img = document.createElement('img');
                 img.className = 'user-img';
-                img.src = imageDataUrl;
+                img.src = u;
                 img.alt = '添付画像';
                 bubble.appendChild(img);
-            }
+            });
             if (text) bubble.appendChild(document.createTextNode(text));
             wrap.appendChild(bubble);
             document.getElementById('chat-content').appendChild(wrap);
@@ -874,14 +883,14 @@
             if (isSending) return;
             const input = document.getElementById('user-input');
             const text = input.value.trim();
-            const image = attachedImage;
-            if (!text && !image) return;
+            const images = attachedImages.slice();
+            if (!text && images.length === 0) return;
             const promptText = text || "この画像について教えて";
             const initialView = document.getElementById('initial-view');
             if (initialView) initialView.remove();
             document.getElementById('new-chat-btn').style.display = 'flex';
             if (!currentChatId) currentChatId = "chat-" + Date.now();
-            appendUserMsg(text, image ? image.dataUrl : null);
+            appendUserMsg(text, images.map(im => im.dataUrl));
             input.value = "";
             clearAttachedImage();
             autoResize();
@@ -896,7 +905,7 @@
             let sources = [];
             try {
                 const payload = { inputs: promptText, history: chatHistory, stream: true };
-                if (image) payload.image = { mimeType: image.mimeType, data: image.data };
+                if (images.length) payload.images = images.map(im => ({ mimeType: im.mimeType, data: im.data }));
                 const response = await fetch(WORKER_URL, {
                     method: "POST", headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(payload),
@@ -1009,7 +1018,7 @@
         const STOP_ICON = '<svg width="20" height="20" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
         function updateSendBtn() {
             const liveBtn = document.getElementById('live-btn');
-            const hasText = inputEl.value.trim().length > 0 || !!attachedImage;
+            const hasText = inputEl.value.trim().length > 0 || attachedImages.length > 0;
             if (liveBtn) liveBtn.style.display = (hasText || isSending) ? 'none' : 'flex';
             sendBtn.style.display = (hasText || isSending) ? 'flex' : 'none';
             if (isSending) {
@@ -1017,7 +1026,7 @@
                 sendBtn.innerHTML = STOP_ICON;
                 sendBtn.setAttribute('aria-label', '生成を停止');
             } else {
-                sendBtn.disabled = inputEl.value.trim().length === 0 && !attachedImage;
+                sendBtn.disabled = inputEl.value.trim().length === 0 && attachedImages.length === 0;
                 sendBtn.innerHTML = SEND_ICON;
                 sendBtn.setAttribute('aria-label', '送信');
             }
