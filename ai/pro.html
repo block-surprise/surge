@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612140002";
+        const APP_VERSION = "202612140006";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -522,6 +522,10 @@
 .ai-text .md-h{display:block;font-size:1.04em;font-weight:700;margin:.8em 0 .25em}
 .ai-text strong{font-weight:700}
 .ai-text .md-hr{display:block;border-top:1px solid var(--border);margin:.8em 0}
+.color-row{display:flex;align-items:center;gap:8px;padding:10px 14px}
+.color-row span{font-size:14px;font-weight:600;margin-right:auto}
+.swatch{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.swatch.on{border-color:var(--text-main);transform:scale(1.12)}
 </style>
 </head>
 <body>
@@ -550,6 +554,7 @@
                 <span>ダークモード</span>
                 <span class="switch" id="theme-switch"><span class="knob"></span></span>
             </div>
+            <div class="color-row"><span>着せ替え</span><div id="swatches" style="display:flex;gap:7px"></div></div>
             <div class="mini-links">
                 <a href="promo.html">紹介ページ</a><span>・</span><a href="help.html">ヘルプ</a>
             </div>
@@ -718,6 +723,29 @@
             syncThemeIcon();
         }
         function syncThemeIcon() { /* スイッチはCSSで状態表示するため処理なし */ }
+        const COLOR_THEMES = [
+            { id:'surge', name:'SURGE', g:'linear-gradient(70deg,#4285f4,#9b72cb,#d96570)', blue:'#4285f4' },
+            { id:'ocean', name:'海', g:'linear-gradient(70deg,#0ea5e9,#2563eb)', blue:'#0284c7' },
+            { id:'sakura', name:'桜', g:'linear-gradient(70deg,#f9a8d4,#ec4899,#f43f5e)', blue:'#ec4899' },
+            { id:'forest', name:'森', g:'linear-gradient(70deg,#34d399,#059669,#0d9488)', blue:'#059669' },
+            { id:'sunset', name:'夕焼け', g:'linear-gradient(70deg,#f59e0b,#f97316,#ef4444)', blue:'#ea580c' },
+            { id:'mono', name:'モノクロ', g:'linear-gradient(70deg,#3f3f46,#18181b)', blue:'#3f3f46' },
+        ];
+        function applyColor(id) {
+            const t = COLOR_THEMES.find(x=>x.id===id) || COLOR_THEMES[0];
+            document.documentElement.style.setProperty('--surge-gradient', t.g);
+            document.documentElement.style.setProperty('--blue', t.blue);
+            localStorage.setItem('surge_color', t.id);
+            document.querySelectorAll('.swatch').forEach(b=>b.classList.toggle('on', b.dataset.id===t.id));
+        }
+        (function initColor(){
+            const box = document.getElementById('swatches');
+            if (box) COLOR_THEMES.forEach(t=>{
+                const b=document.createElement('button'); b.className='swatch'; b.dataset.id=t.id; b.title=t.name; b.style.background=t.g;
+                b.onclick=()=>applyColor(t.id); box.appendChild(b);
+            });
+            applyColor(localStorage.getItem('surge_color') || 'surge');
+        })();
 
         let initialHTML = '';
         window.onload = () => {
