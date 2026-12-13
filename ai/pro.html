@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132303";
+        const APP_VERSION = "202612132306";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -497,6 +497,7 @@
 [data-theme="dark"] .live-ctl{background:#1c1f28;border-color:#2a2e3a;color:#e6eaf2}
 [data-theme="dark"] .live-ctl.muted{background:#f2f4f8;color:#14161d}
 [data-theme="dark"] #live-overlay.mini{background:rgba(24,27,36,.97);border-color:#2a2e3a}
+.ai-text a{color:#1a73e8;text-decoration:underline;word-break:break-all}
 </style>
 </head>
 <body>
@@ -896,6 +897,19 @@
             if (actions) wrap.insertBefore(box, actions); else wrap.appendChild(box);
         }
 
+        function linkify(el, text) {
+            el.textContent = '';
+            const re = /(https?:\/\/[^\s<>"'）)]+)/g;
+            let last = 0, m;
+            while ((m = re.exec(text))) {
+                if (m.index > last) el.appendChild(document.createTextNode(text.slice(last, m.index)));
+                const a = document.createElement('a');
+                a.href = m[1]; a.target = '_blank'; a.rel = 'noopener'; a.textContent = m[1];
+                el.appendChild(a);
+                last = m.index + m[1].length;
+            }
+            if (last < text.length) el.appendChild(document.createTextNode(text.slice(last)));
+        }
         function appendAiMsg(text, id = null) {
             const aiId = id || "ai-" + Date.now();
             const wrap = document.createElement('div');
@@ -908,7 +922,7 @@
             icon.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24"><path fill="#fff" d="M12 1.8 L14.3 9.7 L22.2 12 L14.3 14.3 L12 22.2 L9.7 14.3 L1.8 12 L9.7 9.7 Z"/></svg>';
             const body = document.createElement('div');
             body.className = 'ai-text';
-            body.textContent = text;
+            linkify(body, text);
             row.appendChild(icon);
             row.appendChild(body);
             wrap.appendChild(row);
@@ -986,7 +1000,7 @@
                     if (!data || !data[0]) throw new Error('bad response');
                     aiResponseText = data[0].generated_text.replace("AI: ", "");
                     sources = data[0].sources || [];
-                    bodyEl.textContent = aiResponseText;
+                    linkify(bodyEl, aiResponseText);
                 } else {
                     const reader = response.body.getReader();
                     const decoder = new TextDecoder();
@@ -1001,7 +1015,7 @@
                             if (chunk.text) {
                                 if (!started) { started = true; bodyEl.textContent = ""; }
                                 aiResponseText += chunk.text;
-                                bodyEl.textContent = aiResponseText;
+                                linkify(bodyEl, aiResponseText);
                                 scrollToBottom();
                             }
                             if (chunk.sources) sources = chunk.sources;
@@ -1018,7 +1032,7 @@
                     buffer += decoder.decode();
                     buffer.split('\n').forEach(handleLine);
                     if (!aiResponseText) aiResponseText = "応答なし";
-                    bodyEl.textContent = aiResponseText;
+                    linkify(bodyEl, aiResponseText);
                 }
                 renderSources(aiId, sources);
                 chatHistory.push({ role: "user", parts: [{ text: images.length ? promptText + "（画像添付）" : promptText }] });
@@ -1030,7 +1044,7 @@
                 scrollToBottom();
             } catch (e) {
                 if (e && e.name === 'AbortError') {
-                    bodyEl.textContent = aiResponseText ? aiResponseText + "\n（生成を停止しました）" : "生成を停止しました。";
+                    linkify(bodyEl, aiResponseText ? aiResponseText + "\n（生成を停止しました）" : "生成を停止しました。");
                 } else if (!aiResponseText) {
                     bodyEl.textContent = "接続に問題が発生しました。時間をおいてもう一度お試しください。";
                 }
