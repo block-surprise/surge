@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132236";
+        const APP_VERSION = "202612132238";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -1146,7 +1146,7 @@
         let liveMuted=false;
         function liveChime(up){
             try{
-                const ctx=liveCtx||new (window.AudioContext||window.webkitAudioContext)();
+                const ctx=up?(liveCtx||new (window.AudioContext||window.webkitAudioContext)()):new (window.AudioContext||window.webkitAudioContext)();
                 const master=ctx.createGain(); master.gain.value=0.9;
                 const verb=ctx.createConvolver();
                 const len=ctx.sampleRate*1.4, ir=ctx.createBuffer(2,len,ctx.sampleRate);
