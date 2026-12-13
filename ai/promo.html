@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <link rel="icon" type="image/png" href="icon-192.png">
 <script>
-    const APP_VERSION = "202612132033";
+    const APP_VERSION = "202612132036";
     (function () {
         try {
             fetch('version.json?ts=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(d => {
@@ -119,15 +119,20 @@ footer a{color:var(--sub)}
 @keyframes wd{0%,100%{height:26px}50%{height:var(--h,90px)}}
 .voice-chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:26px}
 .voice-chips span{border:1px solid var(--line);background:#f4f6fb;color:#3c4043;font-size:13px;font-weight:700;border-radius:999px;padding:8px 15px}
-.mock{height:100%;padding:44px 18px 18px;display:flex;flex-direction:column;gap:12px;background:#fff;text-align:left}
-.mock .q{align-self:flex-end;background:#eef0f4;border-radius:18px 18px 6px 18px;padding:10px 14px;font-size:13px;font-weight:600}
+.mock{height:100%;padding:40px 0 0;display:flex;flex-direction:column;background:#fff;text-align:left}
+.mock .m-head{display:flex;align-items:center;gap:8px;padding:0 16px 12px;border-bottom:1px solid #eef0f4}
+.mock .m-head b{font-size:14px;letter-spacing:.18em}
+.mock .m-head .dot{margin-left:auto;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#8ab4f8,#7b5cd6)}
+.mock .m-body{flex:1;padding:16px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.mock .q{align-self:flex-end;background:#eef0f4;border-radius:18px 18px 6px 18px;padding:10px 14px;font-size:13px;font-weight:600;max-width:88%}
 .mock .a{font-size:13.5px;line-height:1.85;color:#1a1d24}
+.mock .a .acts{display:flex;gap:14px;margin-top:10px;color:#9aa0a6;font-size:11px}
 .mock .src{display:flex;flex-wrap:wrap;gap:6px}
 .mock .src span{font-size:11px;color:#1a73e8;border:1px solid #d3e3fd;background:#f0f6ff;border-radius:999px;padding:4px 10px}
-.mock .imgs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.mock .imgs i{display:block;height:74px;border-radius:12px}
-.mock .bar{height:10px;border-radius:6px;background:#eef0f4}
-.mock .bar.w70{width:70%}.mock .bar.w45{width:45%}
+.mock .imgs{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-self:flex-end;width:82%}
+.mock .imgs i{display:block;height:70px;border-radius:12px}
+.mock .m-input{margin:0 14px 16px;border:1px solid #e3e8f2;background:#f8f9fb;border-radius:999px;padding:11px 16px;display:flex;align-items:center;gap:10px;color:#9aa0a6;font-size:13px}
+.mock .m-input .live-dot{margin-left:auto;width:32px;height:32px;border-radius:50%;background:#1a1d24;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
 .mock .cursor{display:inline-block;width:8px;height:15px;background:#4285f4;vertical-align:-2px;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 .cta-band{max-width:1080px;margin:0 auto;padding:70px 22px 90px;text-align:center}
@@ -167,25 +172,25 @@ footer a{color:var(--sub)}
   <div class="phones">
     <figure>
       <div class="phone small"><div class="screen"><div class="mock">
-        <div class="q">富士山の高さは？</div>
-        <div class="a">富士山の標高は<b>3,776m</b>で、日本で一番高い山です。静岡県と山梨県にまたがっています<span class="cursor"></span></div>
-        <div class="bar w70"></div><div class="bar w45"></div>
+        <div class="m-head"><b>SURGE PRO</b><span class="dot"></span></div>
+        <div class="m-body"><div class="q">富士山の高さは？</div><div class="a">富士山の標高は<b>3,776m</b>で、日本で一番高い山です。静岡県と山梨県にまたがり、夏には多くの登山者が訪れます<span class="cursor"></span><div class="acts"><span>コピー</span><span>共有</span><span>再生成</span></div></div></div>
+        <div class="m-input">＋　メッセージを入力<span class="live-dot">≋</span></div>
       </div></div></div>
       <figcaption>すばやい返答<small>文字が流れるように表示されます</small></figcaption>
     </figure>
     <figure>
       <div class="phone small"><div class="screen"><div class="mock">
-        <div class="q">明日の天気は？</div>
-        <div class="a">明日の東京は<b>雨</b>、最高7°Cの予報です。傘をお持ちください。</div>
-        <div class="src"><span>ウェザーニュース</span><span>Yahoo!天気</span><span>気象庁</span></div>
+        <div class="m-head"><b>SURGE PRO</b><span class="dot"></span></div>
+        <div class="m-body"><div class="q">明日の天気は？</div><div class="a">明日の東京は<b>雨</b>、最高7°C・最低5.6°Cの予報です。降水確率は100%なので、傘をお持ちください。</div><div class="src"><span>ウェザーニュース</span><span>Yahoo!天気</span><span>気象庁</span></div></div>
+        <div class="m-input">＋　メッセージを入力<span class="live-dot">≋</span></div>
       </div></div></div>
       <figcaption>最新情報は出典付き<small>天気・電車の遅延・ニュースも</small></figcaption>
     </figure>
     <figure>
       <div class="phone small"><div class="screen"><div class="mock">
-        <div class="imgs"><i style="background:linear-gradient(135deg,#8ab4f8,#4285f4)"></i><i style="background:linear-gradient(135deg,#f9ab78,#e8710a)"></i><i style="background:linear-gradient(135deg,#81c995,#1e8e3e)"></i><i style="background:linear-gradient(135deg,#c58af9,#7b5cd6)"></i></div>
-        <div class="q">この4枚の違いを教えて</div>
-        <div class="a">1枚目は青系、2枚目は暖色系で…</div>
+        <div class="m-head"><b>SURGE PRO</b><span class="dot"></span></div>
+        <div class="m-body"><div class="imgs"><i style="background:linear-gradient(135deg,#8ab4f8,#4285f4)"></i><i style="background:linear-gradient(135deg,#f9ab78,#e8710a)"></i><i style="background:linear-gradient(135deg,#81c995,#1e8e3e)"></i><i style="background:linear-gradient(135deg,#c58af9,#7b5cd6)"></i></div><div class="q">この4枚の違いを教えて</div><div class="a">1枚目は青系の寒色、2枚目はオレンジの暖色で、印象が大きく違います。3枚目は…</div></div>
+        <div class="m-input">＋　メッセージを入力<span class="live-dot">≋</span></div>
       </div></div></div>
       <figcaption>画像を複数添付<small>最大10枚までまとめて質問</small></figcaption>
     </figure>
