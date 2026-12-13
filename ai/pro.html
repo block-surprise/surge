@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612131955";
+        const APP_VERSION = "202612132005";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -419,7 +419,23 @@
             background: #e3edfd; color: #274b8f; font-size: 12.5px; line-height: 1.65;
         }
         [data-theme="dark"] .install-tip { background: #26334d; color: #bcd2fb; }
-    </style>
+    
+        /* ---------- Live音声会話 ---------- */
+        .live-btn { flex:none; width:40px; height:40px; border:none; border-radius:50%; background:#1a1d24; color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+        .live-btn:active { transform:scale(.92); }
+        #live-overlay { position:fixed; inset:0; z-index:4000; background:var(--bg-color,#fff); display:none; flex-direction:column; align-items:center; padding:calc(env(safe-area-inset-top) + 28px) 26px calc(env(safe-area-inset-bottom) + 30px); }
+        #live-overlay.open { display:flex; }
+        .live-title { font-size:13px; font-weight:700; letter-spacing:.22em; color:var(--text-sub); }
+        .live-orb { width:150px; height:150px; border-radius:50%; margin:56px 0 30px; background:radial-gradient(circle at 32% 30%, #8ab4f8, #1a73e8 55%, #5b21b6); transition:transform .18s ease; box-shadow:0 24px 60px rgba(26,115,232,.35); }
+        .live-orb.speaking { transform:scale(1.14); }
+        .live-orb.listening { animation:livePulse 1.6s infinite; }
+        @keyframes livePulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+        .live-status { font-size:16px; font-weight:700; min-height:24px; text-align:center; }
+        .live-transcript { flex:1; width:100%; max-width:560px; overflow-y:auto; margin-top:22px; font-size:14.5px; line-height:1.85; }
+        .live-transcript .me { text-align:right; color:var(--text-sub); margin:10px 0; }
+        .live-transcript .ai { margin:10px 0; }
+        .live-end { border:none; background:#d64541; color:#fff; font-size:16px; font-weight:800; border-radius:999px; padding:15px 46px; cursor:pointer; margin-top:18px; }
+</style>
 </head>
 <body>
 
@@ -519,12 +535,24 @@
                 <button class="mic-btn" id="mic-btn" onclick="toggleMic()" aria-label="音声入力">
                     <svg width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
                 </button>
+                <button class="live-btn" id="live-btn" onclick="startLive()" aria-label="Live音声会話">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
+                </button>
                 <button class="send-btn" id="send-btn" onclick="handleSendBtn()" disabled aria-label="送信">
                     <svg width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M3.4 20.4l17.8-7.5c.8-.35.8-1.45 0-1.8L3.4 3.6c-.66-.29-1.39.2-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .72.73 1.2 1.39.91z"/></svg>
                 </button>
             </div>
             <div class="hint">SURGE PRO は間違いを表示することがあります。</div>
         </div>
+    </div>
+
+
+    <div id="live-overlay">
+        <div class="live-title">SURGE LIVE</div>
+        <div class="live-orb" id="live-orb"></div>
+        <div class="live-status" id="live-status">接続中…</div>
+        <div class="live-transcript" id="live-transcript"></div>
+        <button class="live-end" onclick="stopLive()">終了</button>
     </div>
 
     <script>
