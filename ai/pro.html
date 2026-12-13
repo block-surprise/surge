@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132350";
+        const APP_VERSION = "202612132352";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -895,7 +895,7 @@
                 img.alt = '添付画像';
                 bubble.appendChild(img);
             });
-            if (text) bubble.appendChild(document.createTextNode(text));
+            if (text) { const t=document.createElement('div'); t.textContent=text; bubble.appendChild(t); }
             wrap.appendChild(bubble);
             document.getElementById('chat-content').appendChild(wrap);
         }
