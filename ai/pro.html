@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132045";
+        const APP_VERSION = "202612132147";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -1052,8 +1052,33 @@
         let liveWs=null, liveStream=null, liveCtx=null, liveNode=null, livePlayCtx=null, livePlayAt=0, liveOn=false;
         const liveEl=id=>document.getElementById(id);
         function liveStatus(t){ liveEl('live-status').textContent=t; }
-        function liveLine(cls,text){}
-        function liveDone(){}
+        let liveTurns=[], liveUserBuf='', liveAiBuf='';
+        function liveLine(cls,text){ if(cls==='me') liveUserBuf+=text; else liveAiBuf+=text; }
+        function liveDone(){
+            const u=liveUserBuf.trim(), a=liveAiBuf.trim();
+            if(u) liveTurns.push({role:'user',text:u});
+            if(a) liveTurns.push({role:'model',text:a});
+            liveUserBuf=''; liveAiBuf='';
+        }
+        function saveLiveToChat(){
+            liveDone();
+            if(!liveTurns.length) return;
+            const iv=document.getElementById('initial-view'); if(iv) iv.remove();
+            document.getElementById('new-chat-btn').style.display='flex';
+            if(!currentChatId) currentChatId='chat-'+Date.now();
+            liveTurns.forEach(t=>{
+                if(t.role==='user') appendUserMsg(t.text);
+                else appendAiMsg(t.text);
+                chatHistory.push({role:t.role,parts:[{text:t.text}]});
+            });
+            const allChats=JSON.parse(localStorage.getItem('surge_chats')||'{}');
+            const firstUser=liveTurns.find(t=>t.role==='user');
+            allChats[currentChatId]={title:allChats[currentChatId]?.title||(firstUser?firstUser.text:'Live会話'),messages:chatHistory};
+            localStorage.setItem('surge_chats',JSON.stringify(allChats));
+            if(typeof refreshHistoryList==='function') refreshHistoryList();
+            liveTurns=[];
+            scrollToBottom();
+        }
         let liveMuted=false;
         const LIVE_VOICES=[['Aoede','アオエデ（明るい）'],['Puck','パック（元気）'],['Kore','コレ（しっかり）'],['Charon','カロン（落ち着いた）'],['Fenrir','フェンリル（力強い）'],['Leda','レダ（若い）'],['Orus','オルス（ firm ）'],['Zephyr','ゼファー（爽やか）']];
         function renderLiveVoices(){
@@ -1076,7 +1101,7 @@
         async function startLive(){
             if(liveOn) return;
             liveEl('live-overlay').classList.add('open');
-            liveMuted=false; liveEl('live-mute').classList.remove('muted'); renderLiveVoices();
+            liveMuted=false; liveTurns=[]; liveUserBuf=''; liveAiBuf=''; liveEl('live-mute').classList.remove('muted'); renderLiveVoices();
             liveStatus('接続中…');
             try{
                 const res=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({liveToken:true, voice:localStorage.getItem('surge_live_voice')||'Aoede'})});
@@ -1091,7 +1116,14 @@
                 liveWs.onopen=()=>{ liveWs.send(JSON.stringify({setup:{model:'models/'+data.model}})); };
                 liveWs.onmessage=async ev=>{
                     let msg; try{ msg=JSON.parse(typeof ev.data==='string'?ev.data:await ev.data.text()); }catch(e){ return; }
-                    if(msg.setupComplete){ liveOn=true; liveStatus('話しかけてください'); liveEl('live-orb').className='live-wave listening'; startMicSend(); return; }
+                    if(msg.setupComplete){
+                        liveOn=true; liveStatus('話しかけてください'); liveEl('live-orb').className='live-wave listening';
+                        if(chatHistory.length){
+                            const turns=chatHistory.slice(-20).map(m=>({role:m.role==='model'?'model':'user',parts:[{text:m.parts[0].text}]}));
+                            liveWs.send(JSON.stringify({clientContent:{turns,turnComplete:false}}));
+                        }
+                        startMicSend(); return;
+                    }
                     const sc=msg.serverContent;
                     if(sc){
                         if(sc.inputTranscription?.text) liveLine('me',sc.inputTranscription.text);
@@ -1154,7 +1186,7 @@
         }
         function stopLive(){
             try{ liveWs&&liveWs.close(); }catch(e){}
-            liveWs=null; cleanupLive(true);
+            liveWs=null; cleanupLive(true); saveLiveToChat();
         }
         // 宣伝ページ用デモ表示（?demo=chat|weather|image）
         (function demoMode(){
