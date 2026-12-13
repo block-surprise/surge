@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612140730";
+        const APP_VERSION = "202612140748";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -919,6 +919,7 @@
         (function initColor(){ applyColor(localStorage.getItem('surge_color') || 'surge'); })();
 
         let initialHTML = '';
+        document.addEventListener('DOMContentLoaded', () => { try{ refreshHistoryList(); }catch(e){} });
         window.onload = () => {
             initialHTML = document.getElementById('chat-content').innerHTML;
             syncThemeColor();
@@ -1340,6 +1341,7 @@
 
         function toggleSidebar() {
             document.getElementById('sidebar').classList.toggle('closed');
+            refreshHistoryList();
         }
 
         const inputEl = document.getElementById('user-input');
