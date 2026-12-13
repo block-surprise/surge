@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132330";
+        const APP_VERSION = "202612132334";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -498,9 +498,17 @@
 [data-theme="dark"] .live-ctl.muted{background:#f2f4f8;color:#14161d}
 [data-theme="dark"] #live-overlay.mini{background:rgba(24,27,36,.97);border-color:#2a2e3a}
 .ai-text a{color:#1a73e8;text-decoration:underline;word-break:break-all}
+
+#splash{position:fixed;inset:0;z-index:5000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(150deg,#4285f4,#7b5cd6 60%,#d96570);transition:opacity .42s}
+#splash.hide{opacity:0;pointer-events:none}
+#splash .splash-mark{width:92px;height:92px;border-radius:24px;overflow:hidden;animation:splashPop .55s cubic-bezier(.2,1.4,.4,1) both}
+#splash .splash-mark img{width:100%;height:100%;object-fit:cover;display:block}
+#splash .splash-name{color:#fff;font-size:24px;font-weight:900;letter-spacing:.14em;animation:splashPop .55s .08s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes splashPop{from{opacity:0;transform:scale(.7) translateY(14px)}to{opacity:1;transform:scale(1) translateY(0)}}
 </style>
 </head>
 <body>
+    <div id="splash"><div class="splash-mark"><img src="icon-192.png" alt="SURGE PRO"></div><div class="splash-name">SURGE PRO</div></div>
 
 
     <nav id="sidebar" class="closed">
@@ -679,7 +687,8 @@
             const saved = localStorage.getItem('surge_theme');
             const dark = saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
             if (dark) document.documentElement.setAttribute('data-theme', 'dark');
-            syncThemeColor();
+            const splash=document.getElementById('splash');
+            setTimeout(()=>{ if(splash){ splash.classList.add('hide'); setTimeout(()=>splash.remove(),450); } syncThemeColor(); },620);
         })();
         function toggleTheme() {
             const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -1143,7 +1152,7 @@
         let liveWs=null, liveStream=null, liveCtx=null, liveNode=null, livePlayCtx=null, livePlayAt=0, liveOn=false, liveSources=[];
         const liveEl=id=>document.getElementById(id);
         function liveStatus(t){ liveEl('live-status').textContent=t; }
-        let liveTurns=[], liveUserBuf='', liveAiBuf='', liveChatId=null, liveSources=[];
+        let liveTurns=[], liveUserBuf='', liveAiBuf='', liveChatId=null, liveSrcList=[];
         function liveLine(cls,text){ if(cls==='me') liveUserBuf+=text; else liveAiBuf+=text; }
         function liveDone(){
             const u=liveUserBuf.trim(), a=liveAiBuf.trim();
@@ -1163,7 +1172,7 @@
                 document.getElementById('new-chat-btn').style.display='flex';
             }
             liveTurns.forEach(t=>{
-                if(sameChat){ if(t.role==='user') appendUserMsg(t.text); else { const aid=appendAiMsg(t.text); if(liveSources.length && /天気|電車|遅延|運行|雨|気温/.test(t.text)) renderSources(aid,liveSources); } }
+                if(sameChat){ if(t.role==='user') appendUserMsg(t.text); else { const aid=appendAiMsg(t.text); if(liveSrcList.length && /天気|電車|遅延|運行|雨|気温/.test(t.text)) renderSources(aid,liveSrcList); } }
                 msgs.push({role:t.role,parts:[{text:t.text}]});
             });
             const firstUser=liveTurns.find(t=>t.role==='user');
@@ -1249,7 +1258,7 @@
                         fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({history:[],inputs:'東京の今日と明日の天気、首都圏の電車の運行・遅延状況を、事実だけ短く教えて'})})
                           .then(r=>r.json()).then(d=>{
                             const t=(Array.isArray(d)?d[0].generated_text:d.generated_text)||'';
-                            liveSources=((Array.isArray(d)?d[0].sources:d.sources)||[]).slice(0,8); const srcs=liveSources.slice(0,4).map(x=>x.title).filter(Boolean).join('、');
+                            liveSrcList=((Array.isArray(d)?d[0].sources:d.sources)||[]).slice(0,8); const srcs=liveSrcList.slice(0,4).map(x=>x.title).filter(Boolean).join('、');
                             if(t&&liveWs&&liveWs.readyState===1) liveWs.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:'（参考情報：'+t.replace(/^AI:\s*/,'')+'）天気や電車について聞かれたら、この情報をもとに答え、根拠として出典名（'+srcs+'）を口頭で添えてください。'}]}],turnComplete:false}}));
                           }).catch(()=>{});
                         return;
