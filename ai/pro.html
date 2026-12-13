@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132302";
+        const APP_VERSION = "202612132303";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -486,6 +486,17 @@
 .live-voices button{border-color:#e6ebf5;color:#5b6579;background:#fff}
 .live-voices button.on{background:#232838;border-color:#232838}
 .live-ctl{border-color:#e6ebf5;background:#fff;color:#3c4457}
+
+/* Liveダークモード */
+[data-theme="dark"] #live-overlay{background:linear-gradient(180deg,#14161d 0%,#101218 46%,#0d0f16 100%);color:#f2f4f8}
+[data-theme="dark"] .live-title{color:#6f778c}
+[data-theme="dark"] .live-status{color:#e6eaf2}
+[data-theme="dark"] .live-sub{color:#6f778c}
+[data-theme="dark"] .live-voices button{background:#1c1f28;border-color:#2a2e3a;color:#c6ccd9}
+[data-theme="dark"] .live-voices button.on{background:#f2f4f8;border-color:#f2f4f8;color:#14161d}
+[data-theme="dark"] .live-ctl{background:#1c1f28;border-color:#2a2e3a;color:#e6eaf2}
+[data-theme="dark"] .live-ctl.muted{background:#f2f4f8;color:#14161d}
+[data-theme="dark"] #live-overlay.mini{background:rgba(24,27,36,.97);border-color:#2a2e3a}
 </style>
 </head>
 <body>
