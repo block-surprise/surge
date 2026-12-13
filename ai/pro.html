@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612140042";
+        const APP_VERSION = "202612140048";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -600,6 +600,7 @@
                 <button onclick="authSync(true)" style="flex:1;padding:14px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg-main);color:var(--text-main);font-weight:700">新規登録</button>
                 <button onclick="authSync(false)" style="flex:1;padding:14px;border-radius:14px;border:none;background:var(--blue);color:#fff;font-weight:700">ログイン</button>
             </div>
+            <button onclick="googleSync()" style="width:100%;padding:14px;margin-top:10px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg-main);color:var(--text-main);font-weight:700">Googleでログイン</button>
             <button onclick="manualLoad()" style="width:100%;padding:14px;margin-top:10px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg-main);color:var(--text-main);font-weight:700">クラウドから読み込む（本体を上書き）</button>
             <button id="sync-logout" onclick="logoutSync()" style="width:100%;padding:12px;margin-top:10px;border-radius:14px;border:none;background:transparent;color:#d96570;font-weight:700;display:none">ログアウト</button>
             <div id="sync-status" style="margin-top:16px;color:var(--text-sub)"></div>
@@ -834,6 +835,28 @@
         function saveMode(){ return localStorage.getItem('surge_save_mode')||'both'; }
         function setSaveMode(m){ localStorage.setItem('surge_save_mode',m); paintSaveMode(); if(m!=='device') scheduleSyncSave(); }
         function paintSaveMode(){ document.querySelectorAll('#save-mode button').forEach(b=>{ const on=b.dataset.mode===saveMode(); b.style.borderColor=on?'var(--blue)':'var(--border)'; b.style.background=on?'var(--bg-soft)':'var(--bg-main)'; }); }
+        async function googleSync(){
+            const st=document.getElementById('sync-status'); st.textContent='Googleログインを開いています…';
+            try{
+                if(!window.firebase){
+                    await new Promise((res,rej)=>{ const a=document.createElement('script'); a.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js'; a.onload=res; a.onerror=rej; document.head.appendChild(a); });
+                    await new Promise((res,rej)=>{ const a=document.createElement('script'); a.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js'; a.onload=res; a.onerror=rej; document.head.appendChild(a); });
+                    firebase.initializeApp({apiKey:'AIzaSyDFpQp6uHYBzjiIgtNNFJM0shX7rdXjyu8',authDomain:'yurufuwa-f1025.firebaseapp.com',projectId:'yurufuwa-f1025',storageBucket:'yurufuwa-f1025.firebasestorage.app',messagingSenderId:'426691907824',appId:'1:426691907824:web:394014aad4f9cc9ed0f235'});
+                }
+                const provider=new firebase.auth.GoogleAuthProvider();
+                const result=await firebase.auth().signInWithPopup(provider);
+                const user=result.user;
+                localStorage.setItem('surge_sync_code','uid-'+user.uid);
+                localStorage.setItem('surge_sync_email',user.email||'');
+                localStorage.setItem('surge_id_token',await user.getIdToken());
+                localStorage.setItem('surge_refresh_token',user.refreshToken);
+                const local=JSON.parse(localStorage.getItem('surge_chats')||'{}');
+                await syncRequest('save',local);
+                refreshHistoryList();
+                document.getElementById('sync-logout').style.display='block';
+                st.textContent='Googleでログインできました。履歴が変わるたびに保存されます。';
+            }catch(e){ st.textContent='Googleログインに失敗しました。'; }
+        }
         function logoutSync(){ localStorage.removeItem('surge_sync_code'); localStorage.removeItem('surge_sync_email'); document.getElementById('sync-logout').style.display='none'; document.getElementById('sync-status').textContent='ログアウトしました。'; }
         async function freshToken(){
             const rt=localStorage.getItem('surge_refresh_token');
