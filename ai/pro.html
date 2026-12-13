@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132358";
+        const APP_VERSION = "202612140002";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -521,6 +521,7 @@
         #splash.hide { opacity: 0; }
 .ai-text .md-h{display:block;font-size:1.04em;font-weight:700;margin:.8em 0 .25em}
 .ai-text strong{font-weight:700}
+.ai-text .md-hr{display:block;border-top:1px solid var(--border);margin:.8em 0}
 </style>
 </head>
 <body>
@@ -929,6 +930,7 @@
             el.textContent = '';
             text.split('\n').forEach((line, li) => {
                 if (li > 0) el.appendChild(document.createElement('br'));
+                if (/^\s*-{3,}\s*$/.test(line)) { const hr=document.createElement('span'); hr.className='md-hr'; el.appendChild(hr); return; }
                 let parent = el;
                 const hm = line.match(/^\s*#{1,6}\s*(.*)$/);
                 if (hm) { parent = document.createElement('span'); parent.className = 'md-h'; el.appendChild(parent); line = hm[1]; }
