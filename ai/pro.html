@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612140036";
+        const APP_VERSION = "202612140042";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -600,6 +600,7 @@
                 <button onclick="authSync(true)" style="flex:1;padding:14px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg-main);color:var(--text-main);font-weight:700">新規登録</button>
                 <button onclick="authSync(false)" style="flex:1;padding:14px;border-radius:14px;border:none;background:var(--blue);color:#fff;font-weight:700">ログイン</button>
             </div>
+            <button onclick="manualLoad()" style="width:100%;padding:14px;margin-top:10px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg-main);color:var(--text-main);font-weight:700">クラウドから読み込む（本体を上書き）</button>
             <button id="sync-logout" onclick="logoutSync()" style="width:100%;padding:12px;margin-top:10px;border-radius:14px;border:none;background:transparent;color:#d96570;font-weight:700;display:none">ログアウト</button>
             <div id="sync-status" style="margin-top:16px;color:var(--text-sub)"></div>
             <div style="margin-top:26px;font-weight:800">保存先</div>
@@ -821,13 +822,10 @@
                 const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:'+ep+'?key=AIzaSyDFpQp6uHYBzjiIgtNNFJM0shX7rdXjyu8',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pass,returnSecureToken:true})});
                 const d=await r.json();
                 if(!r.ok) throw new Error(d.error&&d.error.message||'error');
-                localStorage.setItem('surge_sync_code','uid-'+d.localId);
+                localStorage.setItem('surge_sync_code','uid-'+d.localId); localStorage.setItem('surge_id_token',d.idToken); localStorage.setItem('surge_refresh_token',d.refreshToken);
                 localStorage.setItem('surge_sync_email',email);
-                const res=await syncRequest('load');
                 const local=JSON.parse(localStorage.getItem('surge_chats')||'{}');
-                const merged={...(res.data||{}),...local};
-                localStorage.setItem('surge_chats',JSON.stringify(merged));
-                await syncRequest('save',merged);
+                await syncRequest('save',local);
                 refreshHistoryList();
                 document.getElementById('sync-logout').style.display='block';
                 st.textContent='ログインできました。履歴が変わるたびに保存されます。';
@@ -837,9 +835,46 @@
         function setSaveMode(m){ localStorage.setItem('surge_save_mode',m); paintSaveMode(); if(m!=='device') scheduleSyncSave(); }
         function paintSaveMode(){ document.querySelectorAll('#save-mode button').forEach(b=>{ const on=b.dataset.mode===saveMode(); b.style.borderColor=on?'var(--blue)':'var(--border)'; b.style.background=on?'var(--bg-soft)':'var(--bg-main)'; }); }
         function logoutSync(){ localStorage.removeItem('surge_sync_code'); localStorage.removeItem('surge_sync_email'); document.getElementById('sync-logout').style.display='none'; document.getElementById('sync-status').textContent='ログアウトしました。'; }
+        async function freshToken(){
+            const rt=localStorage.getItem('surge_refresh_token');
+            if(!rt) return localStorage.getItem('surge_id_token')||'';
+            try{
+                const r=await fetch('https://securetoken.googleapis.com/v1/token?key=AIzaSyDFpQp6uHYBzjiIgtNNFJM0shX7rdXjyu8',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(rt)});
+                const d=await r.json();
+                if(d.id_token){ localStorage.setItem('surge_id_token',d.id_token); return d.id_token; }
+            }catch(e){}
+            return localStorage.getItem('surge_id_token')||'';
+        }
         async function syncRequest(action,data){
-            const r=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sync:{code:syncCode(),action,data}})});
-            return r.json();
+            const uid=(syncCode()||'').replace(/^uid-/,'');
+            const token=await freshToken();
+            const url='https://firestore.googleapis.com/v1/projects/yurufuwa-f1025/databases/(default)/documents/surge_sync/'+uid;
+            if(action==='save'){
+                const r=await fetch(url+'?key=AIzaSyDFpQp6uHYBzjiIgtNNFJM0shX7rdXjyu8',{method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({fields:{chats:{stringValue:JSON.stringify(data||{})},updated:{stringValue:new Date().toISOString()}}})});
+                if(!r.ok) throw new Error('save failed');
+                return {ok:true};
+            }
+            const r=await fetch(url+'?key=AIzaSyDFpQp6uHYBzjiIgtNNFJM0shX7rdXjyu8',{headers:{'Authorization':'Bearer '+token}});
+            if(r.status===404) return {ok:true,data:null};
+            if(!r.ok) throw new Error('load failed');
+            const d=await r.json();
+            const raw=d.fields&&d.fields.chats&&d.fields.chats.stringValue;
+            return {ok:true,data:raw?JSON.parse(raw):null};
+        }
+        async function manualLoad(){
+            const st=document.getElementById('sync-status');
+            if(!syncCode()){ st.textContent='先にログインしてください。'; return; }
+            if(saveMode()==='device'){ st.textContent='端末のみ保存の設定では上書きできません。保存先を変えてください。'; return; }
+            if(!confirm('本体の履歴をクラウドの内容で上書きしますか？')) return;
+            st.textContent='読み込み中…';
+            try{
+                const res=await syncRequest('load');
+                if(!res.data){ st.textContent='クラウドにデータがありません。'; return; }
+                localStorage.setItem('surge_chats',JSON.stringify(res.data));
+                localStorage.setItem('surge_chats_backup',JSON.stringify(res.data));
+                refreshHistoryList();
+                st.textContent='クラウドから読み込みました。';
+            }catch(e){ st.textContent='読み込みに失敗しました。'; }
         }
         function scheduleSyncSave(){
             if(!syncCode() || saveMode()==='device') return;
