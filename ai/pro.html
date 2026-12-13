@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132147";
+        const APP_VERSION = "202612132149";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -1049,7 +1049,7 @@
             input.setSelectionRange(input.value.length, input.value.length);
         }
             // ---------- Gemini Live 音声会話 ----------
-        let liveWs=null, liveStream=null, liveCtx=null, liveNode=null, livePlayCtx=null, livePlayAt=0, liveOn=false;
+        let liveWs=null, liveStream=null, liveCtx=null, liveNode=null, livePlayCtx=null, livePlayAt=0, liveOn=false, liveSources=[];
         const liveEl=id=>document.getElementById(id);
         function liveStatus(t){ liveEl('live-status').textContent=t; }
         let liveTurns=[], liveUserBuf='', liveAiBuf='';
@@ -1134,7 +1134,7 @@
                             if(part.text) liveLine('ai',part.text);
                         }
                         if(sc.turnComplete){ liveDone(); liveStatus('話しかけてください'); liveEl('live-orb').className='live-wave listening'; }
-                        if(sc.interrupted){ livePlayAt=0; }
+                        if(sc.interrupted){ liveSources.forEach(n=>{try{n.stop()}catch(e){}}); liveSources=[]; livePlayAt=0; liveAiBuf=''; liveStatus('話しかけてください'); liveEl('live-orb').className='live-wave listening'; }
                     }
                 };
                 liveWs.onclose=()=>{ if(liveEl('live-overlay').classList.contains('open')) liveStatus('接続が切れました'); cleanupLive(false); };
@@ -1171,7 +1171,7 @@
                 const node=livePlayCtx.createBufferSource(); node.buffer=buf; node.connect(livePlayCtx.destination);
                 const now=livePlayCtx.currentTime;
                 if(livePlayAt<now) livePlayAt=now+0.05;
-                node.start(livePlayAt); livePlayAt+=buf.duration;
+                node.start(livePlayAt); livePlayAt+=buf.duration; liveSources.push(node); node.onended=()=>{ liveSources=liveSources.filter(n=>n!==node); };
                 liveEl('live-orb').className='live-wave speaking'; liveStatus('話しています…');
             }catch(e){}
         }
