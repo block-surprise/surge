@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612132220";
+        const APP_VERSION = "202612132221";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -1087,7 +1087,7 @@
         let liveWs=null, liveStream=null, liveCtx=null, liveNode=null, livePlayCtx=null, livePlayAt=0, liveOn=false, liveSources=[];
         const liveEl=id=>document.getElementById(id);
         function liveStatus(t){ liveEl('live-status').textContent=t; }
-        let liveTurns=[], liveUserBuf='', liveAiBuf='';
+        let liveTurns=[], liveUserBuf='', liveAiBuf='', liveChatId=null;
         function liveLine(cls,text){ if(cls==='me') liveUserBuf+=text; else liveAiBuf+=text; }
         function liveDone(){
             const u=liveUserBuf.trim(), a=liveAiBuf.trim();
@@ -1098,21 +1098,24 @@
         function saveLiveToChat(){
             liveDone();
             if(!liveTurns.length) return;
-            const iv=document.getElementById('initial-view'); if(iv) iv.remove();
-            document.getElementById('new-chat-btn').style.display='flex';
-            if(!currentChatId) currentChatId='chat-'+Date.now();
-            liveTurns.forEach(t=>{
-                if(t.role==='user') appendUserMsg(t.text);
-                else appendAiMsg(t.text);
-                chatHistory.push({role:t.role,parts:[{text:t.text}]});
-            });
+            const targetId=liveChatId||currentChatId||('chat-'+Date.now());
+            const sameChat=(targetId===currentChatId);
             const allChats=JSON.parse(localStorage.getItem('surge_chats')||'{}');
+            const msgs=sameChat?chatHistory:((allChats[targetId]&&allChats[targetId].messages)||[]);
+            if(sameChat){
+                const iv=document.getElementById('initial-view'); if(iv) iv.remove();
+                document.getElementById('new-chat-btn').style.display='flex';
+            }
+            liveTurns.forEach(t=>{
+                if(sameChat){ if(t.role==='user') appendUserMsg(t.text); else appendAiMsg(t.text); }
+                msgs.push({role:t.role,parts:[{text:t.text}]});
+            });
             const firstUser=liveTurns.find(t=>t.role==='user');
-            allChats[currentChatId]={title:allChats[currentChatId]?.title||(firstUser?firstUser.text:'Live会話'),messages:chatHistory};
+            allChats[targetId]={title:allChats[targetId]?.title||(firstUser?firstUser.text:'Live会話'),messages:msgs};
             localStorage.setItem('surge_chats',JSON.stringify(allChats));
             if(typeof refreshHistoryList==='function') refreshHistoryList();
             liveTurns=[];
-            scrollToBottom();
+            if(sameChat) scrollToBottom();
         }
         let liveMuted=false;
         function toggleLiveMini(){ liveEl('live-overlay').classList.toggle('mini'); }
@@ -1138,7 +1141,7 @@
         async function startLive(){
             if(liveOn) return;
             liveEl('live-overlay').classList.add('open');
-            liveMuted=false; liveEl('live-overlay').classList.remove('mini'); liveTurns=[]; liveUserBuf=''; liveAiBuf=''; liveEl('live-mute').classList.remove('muted'); renderLiveVoices();
+            liveMuted=false; liveEl('live-overlay').classList.remove('mini'); liveTurns=[]; liveChatId=currentChatId||('chat-'+Date.now()); if(!currentChatId) currentChatId=liveChatId; liveUserBuf=''; liveAiBuf=''; liveEl('live-mute').classList.remove('muted'); renderLiveVoices();
             liveStatus('接続中…');
             try{
                 const res=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({liveToken:true, voice:localStorage.getItem('surge_live_voice')||'Aoede'})});
