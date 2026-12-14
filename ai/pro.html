@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612141624";
+        const APP_VERSION = "202612141628";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -869,20 +869,10 @@
             return localStorage.getItem('surge_id_token')||'';
         }
         async function syncRequest(action,data){
-            const uid=(syncCode()||'').replace(/^uid-/,'');
-            const token=await freshToken();
-            const url='https://firestore.googleapis.com/v1/projects/yurufuwa-f1025/databases/(default)/documents/surge_sync/'+uid;
-            if(action==='save'){
-                const r=await fetch(url+'?key=AIzaSyDFpQp6uHYBzjiIgtNNFJM0shX7rdXjyu8',{method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({fields:{chats:{stringValue:JSON.stringify(data||{})},updated:{stringValue:new Date().toISOString()}}})});
-                if(!r.ok) throw new Error('save failed');
-                return {ok:true};
-            }
-            const r=await fetch(url+'?key=AIzaSyDFpQp6uHYBzjiIgtNNFJM0shX7rdXjyu8',{headers:{'Authorization':'Bearer '+token}});
-            if(r.status===404) return {ok:true,data:null};
-            if(!r.ok) throw new Error('load failed');
+            const r=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sync:{code:syncCode(),action,data}})});
             const d=await r.json();
-            const raw=d.fields&&d.fields.chats&&d.fields.chats.stringValue;
-            return {ok:true,data:raw?JSON.parse(raw):null};
+            if(!r.ok||d.error) throw new Error(d.error||'sync failed');
+            return d;
         }
         async function manualLoad(){
             const st=document.getElementById('sync-status');
