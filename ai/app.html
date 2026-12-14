@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="SURGE PRO">
+    <title>SURGE PRO</title>
+    <script>
+        /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
+        const APP_VERSION = "202612141734";
+        (function () {
+            try {
+                const urlV = new URLSearchParams(location.search).get('v');
+                if (urlV === APP_VERSION) { sessionStorage.removeItem('surge_reload_count'); return; }
+                fetch('version.json?ts=' + Date.now(), { cache: 'no-store' })
+                    .then(r => r.json())
+                    .then(d => {
+                        if (d && d.version && d.version !== APP_VERSION) {
+                            const n = parseInt(sessionStorage.getItem('surge_reload_count') || '0', 10);
+                            if (n < 3) {
+                                sessionStorage.setItem('surge_reload_count', String(n + 1));
+                                const u = new URL(location.href);
+                                u.searchParams.set('v', d.version);
+                                location.replace(u.toString());
+                            }
+                        } else {
+                            sessionStorage.removeItem('surge_reload_count');
+                        }
+                    })
+                    .catch(() => {});
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="favicon1.png">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&display=swap');
+        :root {
+            --bg-main: #ffffff;
+            --bg-side: #eef2f8;
+            --bg-soft: #f0f4f9;
+            --text-main: #1f1f1f;
+            --text-sub: #5f6368;
+            --border: #dde3ec;
+            --hover-color: #e1e5ea;
+            --blue: #4285f4;
+            --surge-gradient: linear-gradient(70deg, #4285f4, #9b72cb, #d96570);
+            --shadow: 0 6px 24px rgba(66,133,244,.14);
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background: var(--bg-main);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            height: 100dvh;
+            height: var(--app-h, 100dvh);
+            overflow: hidden;
+            will-change: transform;
+        }
+
+        /* ---------- サイドバー ---------- */
+        #sidebar {
+            width: 280px;
+            background: var(--bg-side);
+            display: flex;
+            flex-direction: column;
+            padding: 14px;
+            transition: margin-left .3s ease;
+            z-index: 2000;
+            flex-shrink: 0;
+        }
+        #sidebar.closed { margin-left: -280px; }
+        #backdrop {
+            display: none;
+            position: fixed; inset: 0;
+            background: rgba(20,24,40,.42);
+            z-index: 1500;
+        }
+        @media (max-width: 768px) {
+            #sidebar { position: fixed; height: 100dvh; box-shadow: 4px 0 24px rgba(0,0,0,.18); width: 84vw; max-width: 320px; }
+            #sidebar.closed { margin-left: -90vw; }
+            #sidebar:not(.closed) + #backdrop { display: block; }
+        }
+        @media (min-width: 769px) {
+            #sidebar > .menu-btn { display: none; }
+        }
+
+        .menu-btn {
+            width: 48px; height: 48px; min-width: 48px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; flex-shrink: 0; border: none; background: transparent; color: var(--text-main);
+            transition: background .15s, transform .1s;
+        }
+        .menu-btn:hover { background: var(--hover-color); }
+        .menu-btn:active { transform: scale(.92); }
+
+        .new-chat {
+            display: flex; align-items: center; gap: 12px;
+            min-height: 52px; padding: 14px 18px;
+            background: var(--surge-gradient); color: #fff;
+            border: none; border-radius: 26px; margin: 12px 0;
+            cursor: pointer; font-size: 15px; font-weight: 700;
+            font-family: inherit; width: 100%;
+            box-shadow: var(--shadow);
+            transition: transform .1s, filter .15s;
+        }
+        .new-chat:hover { filter: brightness(1.06); }
+        .new-chat:active { transform: scale(.97); }
+
+        .history-container { flex: 1; overflow-y: auto; margin-top: 6px; }
+        .history-label { font-size: 12px; font-weight: 700; padding: 10px 6px; color: var(--text-sub); letter-spacing: .04em; }
+        .history-empty { font-size: 13px; color: var(--text-sub); padding: 8px 6px; line-height: 1.7; }
+        .history-item {
+            display: flex; justify-content: space-between; align-items: center;
+            min-height: 48px; padding: 10px 8px 10px 14px; border-radius: 12px;
+            font-size: 14px; cursor: pointer; transition: background .15s;
+            margin-bottom: 2px;
+        }
+        .history-item:hover { background: var(--hover-color); }
+        .history-item.active { background: #dbe7fd; font-weight: 700; }
+        .history-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; padding: 6px 0; }
+        .delete-btn {
+            min-width: 40px; min-height: 40px; border-radius: 50%;
+            color: #80868b; display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; transition: background .15s, color .15s;
+        }
+        .delete-btn:hover { background: rgba(217,101,112,.15); color: #d96570; }
+        .delete-btn:active { transform: scale(.9); }
+        @media (min-width: 769px) { .delete-btn { opacity: 0; } .history-item:hover .delete-btn, .history-item.active .delete-btn { opacity: 1; } }
+
+        /* ---------- メイン ---------- */
+        #main-container {
+            flex: 1; display: flex; flex-direction: column;
+            height: 100dvh; height: var(--app-h, 100dvh); width: 100%; position: relative; background: var(--bg-main); min-width: 0;
+        }
+        header {
+            padding: 8px 12px; display: flex; align-items: center; gap: 8px;
+            height: 60px; flex-shrink: 0;
+        }
+        .logo { font-size: 20px; font-weight: 900; letter-spacing: .02em; background: var(--surge-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+
+        #chat-window {
+            flex: 1; overflow-y: auto; display: flex; flex-direction: column; align-items: center;
+            scroll-behavior: smooth; width: 100%;
+        }
+        .chat-container { width: 92%; max-width: 720px; padding: 20px 0 8px; }
+
+        .message { margin-bottom: 26px; display: flex; flex-direction: column; animation: fadeIn .3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+        .user-msg { align-items: flex-end; }
+        .user-text {
+            background: var(--bubble-bg, var(--surge-gradient)); color: var(--bubble-text, #fff);
+            padding: 13px 18px; border-radius: 22px 22px 6px 22px;
+            max-width: 88%; line-height: 1.65; font-size: 15.5px;
+            white-space: pre-wrap; word-break: break-word;
+            box-shadow: 0 3px 10px rgba(155,114,203,.25);
+        }
+
+        .ai-msg { align-items: flex-start; }
+        .ai-row { display: flex; gap: 12px; width: 100%; }
+        .ai-icon {
+            width: 34px; height: 34px; background: var(--surge-gradient);
+            border-radius: 50%; flex-shrink: 0; margin-top: 2px;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 3px 8px rgba(66,133,244,.3);
+        }
+        .ai-text { line-height: 1.75; color: var(--text-main); white-space: pre-wrap; word-break: break-word; flex: 1; font-size: 15.5px; padding-top: 5px; min-width: 0; }
+
+        .msg-actions { display: flex; gap: 6px; margin-top: 10px; margin-left: 46px; }
+        .action-chip {
+            font-size: 12.5px; font-weight: 500; color: var(--text-sub);
+            cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+            min-height: 36px; padding: 6px 14px; border-radius: 18px;
+            border: 1px solid var(--border); background: #fff; font-family: inherit;
+            transition: background .15s, transform .1s;
+        }
+        .action-chip:hover { background: var(--bg-soft); }
+        .action-chip:active { transform: scale(.94); }
+
+        /* 考え中ドット */
+        .typing { display: inline-flex; gap: 5px; padding-top: 12px; }
+        .typing i { width: 8px; height: 8px; border-radius: 50%; background: #9b72cb; animation: blink 1.2s infinite; }
+        .typing i:nth-child(2) { animation-delay: .2s; background: #4285f4; }
+        .typing i:nth-child(3) { animation-delay: .4s; background: #d96570; }
+        @keyframes blink { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+
+        /* ---------- あいさつ＆クイックアクション ---------- */
+        .greeting { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 36px 0 10px; }
+        .greeting h1 { font-size: clamp(34px, 8vw, 52px); font-weight: 900; background: var(--surge-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; margin: 0; padding: 0 12px; line-height: 1.25; }
+        .greeting p { font-size: 16.5px; color: #9aa0a6; margin-top: 14px; padding: 0 20px; }
+
+        .quick-actions {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+            margin-top: 34px; width: 100%; max-width: 640px; padding: 0 4px;
+        }
+        @media (min-width: 1024px) { .quick-actions { grid-template-columns: repeat(4, 1fr); max-width: 900px; } }
+        .action-card {
+            background: #fff; border: 1.5px solid var(--border); border-radius: 18px;
+            padding: 18px 14px; min-height: 104px;
+            cursor: pointer; transition: transform .15s, box-shadow .15s, border-color .15s;
+            text-align: left; display: flex; flex-direction: column; gap: 12px;
+            font-family: inherit; width: 100%;
+        }
+        .action-card:hover { border-color: var(--blue); box-shadow: var(--shadow); transform: translateY(-2px); }
+        .action-card:active { transform: scale(.97); }
+        .action-card .icon-badge {
+            width: 42px; height: 42px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-size: 19px;
+        }
+        .ib-blue { background: #e3edfd; } .ib-purple { background: #f0e7fa; }
+        .ib-pink { background: #fde7ea; } .ib-yellow { background: #fdf3d7; }
+        .action-card .label { font-size: 14.5px; font-weight: 700; color: var(--text-main); line-height: 1.45; }
+        .action-card .sub { font-size: 12px; color: var(--text-sub); line-height: 1.5; }
+
+        /* ---------- 入力エリア ---------- */
+        .bottom-area {
+            padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+            background: linear-gradient(to top, #fff 78%, rgba(255,255,255,0));
+            width: 100%; display: flex; flex-direction: column; align-items: center; flex-shrink: 0;
+        }
+        .input-wrapper {
+            width: 100%; max-width: 768px; background: var(--bg-soft);
+            border-radius: 28px; padding: 8px 8px 8px 6px;
+            display: flex; align-items: flex-end; gap: 2px;
+            border: 2px solid transparent; transition: .2s;
+        }
+        .input-wrapper:focus-within { background: #fff; border-color: #b9cdf5; box-shadow: var(--shadow); }
+        textarea {
+            flex: 1; border: none; background: transparent; outline: none;
+            font-size: 16px; line-height: 1.5; font-family: inherit;
+            resize: none; max-height: 140px; min-height: 28px;
+            padding: 9px 0; min-width: 0; color: var(--text-main);
+        }
+        textarea::placeholder { color: #9aa0a6; }
+        .send-btn {
+            width: 48px; height: 48px; min-width: 48px; border-radius: 50%;
+            border: none; cursor: pointer; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            background: var(--surge-gradient); color: #fff;
+            box-shadow: 0 4px 12px rgba(155,114,203,.35);
+            transition: transform .1s, opacity .2s, filter .15s;
+        }
+        .send-btn:hover { filter: brightness(1.07); }
+        .send-btn:active { transform: scale(.9); }
+        .send-btn:disabled { opacity: .35; box-shadow: none; cursor: default; transform: none; }
+        .hint { font-size: 10.5px; color: #80868b; margin-top: 9px; text-align: center; padding: 0 10px; }
+
+        .a { margin-top: auto; padding: 15px 0; width: 100%; text-align: center; min-height: 60px; }
+
+        /* ---------- ダークモード ---------- */
+        [data-theme="dark"] {
+            --bg-main: #131314; --bg-side: #1e1f20; --bg-soft: #28292a;
+            --text-main: #e3e3e3; --text-sub: #9aa0a6; --border: #3c4043; --hover-color: #333537;
+        }
+        [data-theme="dark"] body, [data-theme="dark"] #main-container { background: var(--bg-main); }
+        [data-theme="dark"] .bottom-area { background: linear-gradient(to top, #131314 78%, rgba(19,19,20,0)); }
+        [data-theme="dark"] .input-wrapper:focus-within { background: #1e1f20; }
+        [data-theme="dark"] .action-card { background: #1e1f20; }
+        [data-theme="dark"] .action-chip { background: #1e1f20; }
+        [data-theme="dark"] .ib-blue { background: #26334d; } [data-theme="dark"] .ib-purple { background: #382b4d; }
+        [data-theme="dark"] .ib-pink { background: #4d2b31; } [data-theme="dark"] .ib-yellow { background: #4d4023; }
+        [data-theme="dark"] .history-item.active { background: #26334d; }
+
+        /* ---------- ヘッダーのボタン類 ---------- */
+        .header-actions { margin-left: auto; display: flex; gap: 2px; align-items: center; }
+        .icon-btn {
+            width: 48px; height: 48px; min-width: 48px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; border: none; background: transparent; color: var(--text-sub);
+            font-size: 19px; text-decoration: none; transition: background .15s, transform .1s;
+        }
+        .icon-btn:hover { background: var(--hover-color); }
+        .icon-btn:active { transform: scale(.9); }
+
+        /* ---------- サイドバーのリンク ---------- */
+        .side-links { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
+        .side-link {
+            display: flex; align-items: center; gap: 12px; min-height: 48px;
+            padding: 10px 14px; border-radius: 12px; font-size: 14.5px; font-weight: 500;
+            color: var(--text-main); text-decoration: none; transition: background .15s;
+        }
+        .side-link:hover { background: var(--hover-color); }
+        .side-link:active { transform: scale(.98); }
+
+        /* ---------- 下までスクロールボタン ---------- */
+        #to-bottom {
+            position: absolute; right: 18px; bottom: 118px; z-index: 900;
+            width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--border);
+            background: var(--bg-main); color: var(--text-sub); cursor: pointer;
+            display: none; align-items: center; justify-content: center;
+            box-shadow: 0 4px 14px rgba(0,0,0,.16); transition: transform .1s;
+        }
+        #to-bottom:active { transform: scale(.9); }
+
+        /* ---------- マイクボタン ---------- */
+        .mic-btn {
+            width: 48px; height: 48px; min-width: 48px; border-radius: 50%;
+            border: none; cursor: pointer; flex-shrink: 0; align-self: center;
+            display: none; align-items: center; justify-content: center;
+            background: transparent; color: var(--text-sub); transition: background .15s, transform .1s;
+        }
+        .mic-btn:hover { background: var(--hover-color); }
+        .mic-btn:active { transform: scale(.9); }
+        .mic-btn.recording { background: #fde7ea; color: #d96570; animation: pulse 1.2s infinite; }
+
+        /* ---------- 画像添付・出典 ---------- */
+        .attach-btn {
+            width: 40px; height: 48px; min-width: 40px; border-radius: 50%;
+            border: none; cursor: pointer; flex-shrink: 0; align-self: center;
+            display: flex; align-items: center; justify-content: center;
+            background: transparent; color: var(--text-sub); transition: background .15s, transform .1s;
+        }
+        .attach-btn:hover { background: var(--hover-color); }
+        .attach-btn:active { transform: scale(.9); }
+        .img-preview {
+            display: none; align-items: center; gap: 10px; width: 100%; max-width: 760px;
+            padding: 8px 12px; margin-bottom: 8px; border-radius: 16px;
+            background: var(--surface, #f4f6fb); border: 1px solid var(--border-color, #e3e8f2);
+        }
+        .img-preview.show { display: flex; flex-wrap: wrap; }
+        .img-chip { position: relative; }
+        .img-chip button { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; border: none; background: #1a1d24; color: #fff; cursor: pointer; line-height: 1; }
+        .img-preview img { width: 52px; height: 52px; object-fit: cover; border-radius: 10px; }
+        .img-preview .img-name { flex: 1; font-size: 13px; color: var(--text-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .img-preview .img-remove {
+            width: 32px; height: 32px; border-radius: 50%; border: none; cursor: pointer;
+            background: var(--hover-color); color: var(--text-sub); font-size: 16px; flex-shrink: 0;
+        }
+        .user-img { width: 104px; height: 104px; object-fit: cover; border-radius: 14px; display: inline-block; margin: 0 6px 6px 0; vertical-align: top; }
+        .sources { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; margin-left: 46px; max-width: calc(100% - 46px); box-sizing: border-box; }
+        .sources-label { width: 100%; font-size: 12px; color: var(--text-sub); font-weight: 600; }
+        .source-chip {
+            font-size: 12.5px; color: var(--text-sub); text-decoration: none;
+            border: 1px solid var(--border-color, #e3e8f2); border-radius: 999px;
+            padding: 5px 11px; display: inline-flex; align-items: center; gap: 5px;
+            max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+            background: var(--surface, #f8f9fc);
+        }
+        .source-chip:hover { color: var(--blue, #4285f4); border-color: var(--blue, #4285f4); }
+        [data-theme="dark"] .source-chip { background: #1e1f20; }
+        [data-theme="dark"] .img-preview { background: #1e1f20; }
+        @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(217,101,112,.35); } 50% { box-shadow: 0 0 0 9px rgba(217,101,112,0); } }
+
+        .logo-mark {
+            width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0;
+            background: var(--surge-gradient); display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 3px 8px rgba(155,114,203,.35);
+        }
+        .side-footer { border-top: 1px solid var(--border); padding-top: 4px; margin-top: 4px; }
+        .theme-row {
+            display: flex; align-items: center; gap: 10px; min-height: 40px;
+            padding: 4px 10px; border-radius: 10px; cursor: pointer; color: var(--text-sub);
+            font-size: 14px; font-weight: 500; transition: background .15s;
+        }
+        .theme-row:hover { background: var(--hover-color); }
+        .theme-row .switch {
+            margin-left: auto; width: 46px; height: 27px; border-radius: 14px; flex-shrink: 0;
+            background: #c9ced6; position: relative; transition: background .2s;
+        }
+        .theme-row .knob {
+            position: absolute; top: 3px; left: 3px; width: 21px; height: 21px; border-radius: 50%;
+            background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); transition: left .2s;
+        }
+        [data-theme="dark"] .theme-row .switch { background: var(--blue); }
+        [data-theme="dark"] .theme-row .knob { left: 22px; }
+        .mini-links { display: flex; gap: 6px; align-items: center; padding: 2px 10px 0; font-size: 12px; color: var(--text-sub); }
+        .mini-links a { color: var(--text-sub); text-decoration: none; padding: 6px 2px; }
+        .mini-links a:hover { text-decoration: underline; }
+
+        /* ---------- 起動スプラッシュ ---------- */
+
+        /* ---------- 画面の演出 ---------- */
+        #chat-content { transition: opacity .18s ease, transform .18s ease; }
+        .greeting { animation: fadeUp .5s ease both; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+        .greeting h1 { background-size: 200% 100%; animation: gradShift 6s ease infinite; }
+        @keyframes gradShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+        .action-card { animation: cardIn .45s cubic-bezier(.2,1.2,.3,1) both; }
+        .action-card:nth-child(1) { animation-delay: .06s; }
+        .action-card:nth-child(2) { animation-delay: .14s; }
+        .action-card:nth-child(3) { animation-delay: .22s; }
+        .action-card:nth-child(4) { animation-delay: .30s; }
+        @keyframes cardIn { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        #chat-content.enter-right { animation: slideInRight .32s ease both; }
+        #chat-content.no-replay .greeting, #chat-content.no-replay .action-card { animation: none; }
+        @keyframes slideInRight { from { opacity: 0; transform: translateX(34px); } to { opacity: 1; transform: translateX(0); } }
+        .user-text { animation: popIn .25s cubic-bezier(.2,1.3,.4,1) both; }
+        @keyframes popIn { from { opacity: 0; transform: scale(.92) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
+        /* インストールのヒント */
+        .install-tip {
+            display: none; margin-top: 10px; padding: 13px 15px; border-radius: 14px;
+            background: #e3edfd; color: #274b8f; font-size: 12.5px; line-height: 1.65;
+        }
+        [data-theme="dark"] .install-tip { background: #26334d; color: #bcd2fb; }
+    
+        /* ---------- Live音声会話 ---------- */
+        .live-btn { flex:none; width:48px; height:48px; min-width:48px; border:none; border-radius:50%; background:#1a1d24; color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+        .live-btn:active { transform:scale(.92); }
+        #live-overlay { position:fixed; inset:0; z-index:4000; display:none; flex-direction:column; align-items:center; padding:calc(env(safe-area-inset-top) + 30px) 26px calc(env(safe-area-inset-bottom) + 36px); background:#fff; color:#1a1d24; overflow:hidden; }
+        #live-overlay.open { display:flex; }
+        .live-title { font-size:12px; font-weight:700; letter-spacing:.34em; color:#9aa0a6; }
+        .live-stage { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; }
+        .live-wave { display:flex; align-items:center; justify-content:center; gap:7px; height:190px; width:100%; }
+        .live-wave i { display:block; width:9px; border-radius:999px; background:linear-gradient(180deg,#8ab4f8,#4285f4 45%,#7b5cd6); animation:liveWave 1.5s ease-in-out infinite; }
+        @keyframes liveWave { 0%,100% { height:26px; } 50% { height:var(--h,90px); } }
+        .live-wave.speaking i { animation-duration:.62s; }
+        .live-wave.listening i { animation-duration:1.5s; }
+        .live-wave.idle i { animation-duration:2.6s; opacity:.55; }
+        .live-status { margin-top:38px; font-size:17px; font-weight:700; letter-spacing:.04em; min-height:26px; text-align:center; color:#1a1d24; }
+        .live-sub { margin-top:8px; font-size:12.5px; color:#9aa0a6; text-align:center; }
+        .live-controls { display:flex; align-items:center; gap:22px; }
+        .live-voices { display:flex; gap:8px; overflow-x:auto; max-width:100%; padding:4px 2px 14px; scrollbar-width:none; }
+        .live-voices::-webkit-scrollbar { display:none; }
+        .live-voices button { flex:none; border:1px solid #e3e8f2; background:#f4f6fb; color:#3c4043; font-size:13px; font-weight:700; border-radius:999px; padding:8px 15px; cursor:pointer; }
+        .live-voices button.on { background:#1a1d24; color:#fff; border-color:#1a1d24; }
+        .live-ctl { width:60px; height:60px; border-radius:50%; border:1px solid #e3e8f2; background:#f4f6fb; color:#1a1d24; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+        .live-ctl:active { transform:scale(.92); }
+        .live-ctl.muted { background:#1a1d24; color:#fff; }
+        .live-end { width:72px; height:72px; border-radius:50%; border:none; background:#e5484d; color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 14px 34px rgba(229,72,77,.35); }
+        .live-end:active { transform:scale(.92); }
+
+/* Liveデザイン強化 */
+#live-overlay{background:radial-gradient(90% 60% at 50% 38%,var(--bg-soft) 0%,var(--bg-main) 62%)}
+.live-wave{gap:8px;height:210px}
+.live-wave i{width:10px;background:var(--surge-gradient);box-shadow:0 6px 18px rgba(0,0,0,.18);transition:height .09s linear}
+.live-status{display:inline-block;background:#1a1d24;color:#fff;border-radius:999px;padding:9px 20px;font-size:14.5px;margin-top:34px}
+.live-sub{margin-top:14px}
+.live-voices button{padding:9px 16px;font-size:13.5px;box-shadow:0 2px 8px rgba(20,28,50,.06)}
+.live-controls{margin-top:6px}
+.live-wave.listening i{animation:none}
+
+/* Live縮小表示 */
+#live-overlay.mini{inset:auto 12px calc(env(safe-area-inset-bottom) + 12px) 12px;border-radius:24px;padding:14px 16px;box-shadow:0 18px 50px rgba(20,28,50,.22);border:1px solid #e3e8f2;background:rgba(255,255,255,.96)}
+#live-overlay.mini .live-title,#live-overlay.mini .live-sub,#live-overlay.mini .live-voices{display:none}
+#live-overlay.mini .live-stage{flex:none;flex-direction:row;gap:14px;justify-content:flex-start}
+#live-overlay.mini .live-wave{height:44px;width:auto;gap:4px}
+#live-overlay.mini .live-wave i{width:5px}
+#live-overlay.mini .live-status{margin-top:0;font-size:13px;padding:7px 14px}
+#live-overlay.mini .live-controls{gap:12px;margin-left:auto}
+#live-overlay.mini .live-ctl{width:46px;height:46px}
+#live-overlay.mini .live-end{width:52px;height:52px}
+#live-overlay.mini{flex-direction:row;align-items:center}
+#live-overlay.mini .live-controls{display:flex;flex:none}
+#live-overlay.mini .live-stage{flex:1;min-width:0}
+
+#live-overlay.mini{gap:10px;padding:10px 12px}
+#live-overlay.mini .live-status{display:none}
+#live-overlay.mini .live-wave{height:38px;gap:3px}
+#live-overlay.mini .live-wave i{width:4px}
+#live-overlay.mini .live-controls{gap:8px}
+#live-overlay.mini .live-ctl{width:42px;height:42px}
+#live-overlay.mini .live-end{width:46px;height:46px}
+
+/* Liveデザイン最終調整 */
+.live-title{color:#8a93a6}
+.live-wave{position:relative;padding:26px 30px;border-radius:36px;background:rgba(255,255,255,.72);box-shadow:0 24px 60px rgba(66,99,180,.16),inset 0 0 0 1px rgba(180,200,240,.5);backdrop-filter:blur(10px)}
+.live-voices button{background:rgba(255,255,255,.85)}
+.live-ctl{background:rgba(255,255,255,.9);box-shadow:0 8px 24px rgba(20,28,50,.10)}
+.live-end{box-shadow:0 14px 34px rgba(229,72,77,.38)}
+#live-overlay.mini .live-wave{padding:0;background:none;box-shadow:none;backdrop-filter:none;border-radius:0}
+#live-overlay.mini{box-shadow:0 18px 50px rgba(66,99,180,.20)}
+
+/* Liveデザイン：フラットに戻す */
+.live-wave{padding:0;background:none;box-shadow:none;backdrop-filter:none;border-radius:0}
+.live-ctl{box-shadow:none}
+.live-voices button{box-shadow:none}
+
+/* Liveデザイン：上品に整える */
+#live-overlay{background:linear-gradient(180deg,#fbfcff 0%,#fff 46%,#f7f9ff 100%)}
+.live-title{font-size:11px;letter-spacing:.42em;color:#a3abc0}
+.live-wave{gap:9px}
+.live-wave i{background:linear-gradient(180deg,#b9d2fc 0%,#5b8def 48%,#8a6fe0 100%)}
+.live-status{background:none;color:#3c4457;font-size:15px;font-weight:600;letter-spacing:.06em;padding:0;margin-top:40px}
+.live-sub{color:#a3abc0;font-size:12px;letter-spacing:.04em}
+.live-voices{padding-bottom:20px}
+.live-voices button{border-color:#e6ebf5;color:#5b6579;background:#fff}
+.live-voices button.on{background:#232838;border-color:#232838}
+.live-ctl{border-color:#e6ebf5;background:#fff;color:#3c4457}
+
+/* Liveダークモード */
+[data-theme="dark"] #live-overlay{background:linear-gradient(180deg,#14161d 0%,#101218 46%,#0d0f16 100%);color:#f2f4f8}
+[data-theme="dark"] .live-title{color:#6f778c}
+[data-theme="dark"] .live-status{color:#e6eaf2}
+[data-theme="dark"] .live-sub{color:#6f778c}
+[data-theme="dark"] .live-voices button{background:#1c1f28;border-color:#2a2e3a;color:#c6ccd9}
+[data-theme="dark"] .live-voices button.on{background:#f2f4f8;border-color:#f2f4f8;color:#14161d}
+[data-theme="dark"] .live-ctl{background:#1c1f28;border-color:#2a2e3a;color:#e6eaf2}
+[data-theme="dark"] .live-ctl.muted{background:#f2f4f8;color:#14161d}
+[data-theme="dark"] #live-overlay.mini{background:rgba(24,27,36,.97);border-color:#2a2e3a}
+.ai-text a{color:#1a73e8;text-decoration:underline;word-break:break-all}
+
+        /* ---------- 起動スプラッシュ ---------- */
+        #splash {
+            position: fixed; inset: 0; z-index: 5000;
+            background: linear-gradient(180deg, #ffffff 0%, rgba(255,255,255,0) 34%), linear-gradient(150deg, #4285f4, #9b72cb 55%, #d96570);
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+            transition: opacity .38s ease; pointer-events: none;
+        }
+        [data-theme="dark"] #splash {
+            background: linear-gradient(180deg, #131314 0%, rgba(19,19,20,0) 34%), linear-gradient(150deg, #4285f4, #9b72cb 55%, #d96570);
+        }
+        #splash .splash-mark {
+            width: 88px; height: 88px; border-radius: 24px; overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,.25);
+            animation: splashPop .55s cubic-bezier(.2,1.4,.4,1) both;
+        }
+        #splash .splash-mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        #splash .splash-name { color: #fff; font-size: 24px; font-weight: 900; letter-spacing: .14em; animation: splashPop .55s .08s cubic-bezier(.2,1.4,.4,1) both; }
+        @keyframes splashPop { from { opacity: 0; transform: scale(.7) translateY(14px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        #splash.hide { opacity: 0; }
+.ai-text .md-h{display:block;font-size:1.04em;font-weight:700;margin:.8em 0 .25em}
+.ai-text strong{font-weight:700}
+.ai-text .md-hr{display:block;border-top:1px solid var(--border);margin:.8em 0}
+.color-row{display:flex;align-items:center;gap:8px;padding:10px 14px}
+.color-row span{font-size:14px;font-weight:600;margin-right:auto}
+.swatch{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.swatch.on{border-color:var(--text-main);transform:scale(1.12)}
+#theme-page{position:fixed;inset:0;z-index:3000;background:var(--bg-main);display:none;flex-direction:column}
+#theme-page.open{display:flex}
+#theme-page .tp-bar{display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;border-bottom:1px solid var(--border)}
+#theme-page .tp-title{font-size:18px;font-weight:800;margin-right:auto}
+#theme-page .tp-body{flex:1;overflow-y:auto;padding:18px 16px calc(env(safe-area-inset-bottom) + 24px)}
+.theme-card{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--bg-soft);border:2px solid transparent;border-radius:18px;padding:14px;margin-bottom:12px;cursor:pointer;color:var(--text-main)}
+.theme-card.on{border-color:var(--blue)}
+.theme-card .tc-swatch{width:52px;height:52px;border-radius:16px;flex:none}
+.theme-card .tc-name{font-size:16px;font-weight:700}
+.theme-card .tc-sub{font-size:12.5px;color:var(--text-sub);margin-top:2px}
+.theme-card .tc-check{margin-left:auto;font-weight:800;color:var(--blue)}
+</style>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+</head>
+<body>
+    <div id="splash">
+        <div class="splash-mark"><img src="icon-192.png" alt="SURGE PRO"></div>
+        <div class="splash-name">SURGE PRO</div>
+    </div>
+
+
+    <nav id="sidebar" class="closed">
+        <button class="menu-btn" onclick="toggleSidebar()" aria-label="メニューを閉じる">
+            <svg width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+        </button>
+        <button class="new-chat" onclick="startNewChat()">
+            <svg width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            新しいチャット
+        </button>
+        <div class="history-container">
+            <div class="history-label">最近</div>
+            <div id="history-list"></div>
+        </div>
+        <div class="install-tip" id="install-tip">ホーム画面に追加すると、アプリみたいにすぐ開けます。共有ボタン →「ホーム画面に追加」</div>
+        <div class="side-footer">
+            <div class="theme-row" onclick="toggleTheme()">
+                <svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M12.1 22c-5.5 0-10-4.5-10-10C2.1 6.6 6.4 2.3 11.8 2.1c.6 0 .9.7.4 1.1C10.4 4.7 9.3 7 9.3 9.6c0 3.9 3.1 7 7 7 2.2 0 4.2-1 5.5-2.7.4-.5 1.2-.2 1.2.4C22.9 18.4 17.9 22 12.1 22z"/></svg>
+                <span>ダークモード</span>
+                <span class="switch" id="theme-switch"><span class="knob"></span></span>
+            </div>
+            <div class="theme-row" onclick="openThemePage()">
+                <svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.6-.2-1-.6-1.4-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2H17a4 4 0 0 0 4-4c0-4-4-7.3-9-7.3zM6.5 12a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>
+                <span>着せ替え</span>
+                <span style="margin-left:auto;color:var(--text-sub)">›</span>
+            </div>
+            <div class="theme-row" onclick="openSyncPage()">
+                <svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M19.4 15a7.5 7.5 0 0 0-13.7-3.6A5.5 5.5 0 0 0 7 22h11a4.5 4.5 0 0 0 1.4-7zM7 20a3.5 3.5 0 0 1-.6-6.9l.7-.2.3-.7A5.5 5.5 0 0 1 17.3 14l.2.8.8.2A2.5 2.5 0 0 1 18 20H7z"/></svg>
+                <span>クラウド保存</span>
+                <span style="margin-left:auto;color:var(--text-sub)">›</span>
+            </div>
+            <div class="mini-links">
+                <a href="promo.html">紹介ページ</a><span>・</span><a href="help.html">ヘルプ</a>
+            </div>
+        </div>
+
+    <div class="a">
+        <!-- admax -->
+        <script src="https://adm.shinobi.jp/s/d51754f45f161140591a44107af133fb"></script>
+        <!-- admax -->
+    </div>
+    </nav>
+    <div id="backdrop" onclick="toggleSidebar()"></div>
+    <div id="sync-page" style="position:fixed;inset:0;z-index:3000;background:var(--bg-main);display:none;flex-direction:column">
+        <div class="tp-bar" style="display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;border-bottom:1px solid var(--border)">
+            <button class="icon-btn" onclick="document.getElementById('sync-page').style.display='none'" aria-label="戻る"><svg width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button>
+            <div class="tp-title">クラウド保存</div>
+        </div>
+        <div style="padding:20px 18px calc(env(safe-area-inset-bottom) + 30px);max-width:560px;width:100%;margin:0 auto;overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch">
+            <p style="line-height:1.7;color:var(--text-sub)">メールとパスワードでログインすると、チャット履歴がクラウドに保存されます。別の端末で同じアカウントにログインすると履歴が戻ります。</p>
+            <input id="sync-email" type="email" placeholder="メールアドレス" style="width:100%;padding:14px;border:1.5px solid var(--border);border-radius:14px;font-size:16px;background:var(--bg-soft);color:var(--text-main);box-sizing:border-box;margin-bottom:10px">
+            <input id="sync-pass" type="password" placeholder="パスワード（6文字以上）" style="width:100%;padding:14px;border:1.5px solid var(--border);border-radius:14px;font-size:16px;background:var(--bg-soft);color:var(--text-main);box-sizing:border-box">
+            <div style="display:flex;gap:10px;margin-top:14px">
+                <button onclick="authSync(true)" style="flex:1;padding:14px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg-main);color:var(--text-main);font-weight:700">新規登録</button>
+                <button onclick="authSync(false)" style="flex:1;padding:14px;border-radius:14px;border:none;background:var(--blue);color:#fff;font-weight:700">ログイン</button>
+            </div>
+            <button onclick="googleSync()" style="width:100%;padding:14px;margin-top:10px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg-main);color:var(--text-main);font-weight:700">Googleでログイン</button>
+            <button onclick="manualLoad()" style="width:100%;padding:14px;margin-top:10px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg-main);color:var(--text-main);font-weight:700">クラウドから読み込む（本体を上書き）</button>
+            <button id="sync-logout" onclick="logoutSync()" style="width:100%;padding:12px;margin-top:10px;border-radius:14px;border:none;background:transparent;color:#d96570;font-weight:700;display:none">ログアウト</button>
+            <div id="sync-status" style="margin-top:16px;color:var(--text-sub)"></div>
+            <div style="margin-top:26px;font-weight:800">保存先</div>
+            <div id="save-mode" style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+                <button data-mode="both" onclick="setSaveMode('both')" style="padding:14px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg-main);color:var(--text-main);font-weight:700;text-align:left">クラウド＋端末（おすすめ）</button>
+                <button data-mode="cloud" onclick="setSaveMode('cloud')" style="padding:14px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg-main);color:var(--text-main);font-weight:700;text-align:left">クラウドのみ</button>
+                <button data-mode="device" onclick="setSaveMode('device')" style="padding:14px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg-main);color:var(--text-main);font-weight:700;text-align:left">端末のみ</button>
+            </div>
+        </div>
+    </div>
+    <div id="theme-page">
+        <div class="tp-bar">
+            <button class="icon-btn" onclick="closeThemePage()" aria-label="戻る"><svg width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button>
+            <div class="tp-title">着せ替え</div>
+        </div>
+        <div class="tp-body" id="theme-cards"></div>
+    </div>
+
+    <div id="main-container">
+        <header>
+            <button class="menu-btn" onclick="toggleSidebar()" aria-label="メニューを開く">
+                <svg width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+            </button>
+            <div class="logo">SURGE PRO</div>
+            <div class="header-actions">
+                <button class="icon-btn" id="new-chat-btn" style="display:none" onclick="startNewChat()" aria-label="新しいチャット">
+                    <svg width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <div id="chat-window">
+            <div class="chat-container" id="chat-content">
+                <div class="greeting" id="initial-view">
+                    <h1>こんにちは</h1>
+                    <p>今日はどんなお手伝いをしましょうか？<br>下のボタンからも始められます</p>
+                    <div class="quick-actions">
+                        <button class="action-card" onclick="setQuickInput('次の文章を英語に翻訳して：')">
+                            <span class="icon-badge ib-blue"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#4285f4" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.6 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.6-3.8-9S9.5 5.5 12 3z"/></svg></span>
+                            <span><span class="label">翻訳する</span><br><span class="sub">文章を英語に</span></span>
+                        </button>
+                        <button class="action-card" onclick="setQuickInput('コードを書いて：')">
+                            <span class="icon-badge ib-purple"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#9b72cb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg></span>
+                            <span><span class="label">コードを作成する</span><br><span class="sub">プログラムを書く</span></span>
+                        </button>
+                        <button class="action-card" onclick="setQuickInput('要約して：')">
+                            <span class="icon-badge ib-pink"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#d96570" stroke-width="1.8" stroke-linecap="round"><path d="M6 3h9l4 4v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M9 12h7M9 16h5"/></svg></span>
+                            <span><span class="label">文章を要約する</span><br><span class="sub">長い文章を短く</span></span>
+                        </button>
+                        <button class="action-card" onclick="setQuickInput('面白いアイデアを教えて：')">
+                            <span class="icon-badge ib-yellow"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#d9a40a" stroke-width="1.8" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.5 1 1.2 1.1 2.1h4.8c.1-.9.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></svg></span>
+                            <span><span class="label">アイデアを出す</span><br><span class="sub">ひらめきの種に</span></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button id="to-bottom" onclick="scrollToBottom(true)" aria-label="一番下へ">
+            <svg width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
+        </button>
+
+        <div class="bottom-area">
+            <div class="img-preview" id="img-preview"></div>
+            <div class="input-wrapper">
+                <button class="attach-btn" id="attach-btn" onclick="document.getElementById('img-file').click()" aria-label="画像を添付">
+                    <svg width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+                </button>
+                <input type="file" id="img-file" accept="image/*" multiple style="display:none" onchange="onImageSelected(this)">
+                <textarea id="user-input" rows="1" placeholder="メッセージを入力" autocomplete="off"></textarea>
+                <button class="live-btn" id="live-btn" onclick="startLive()" aria-label="Live音声会話">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
+                </button>
+                <button class="send-btn" id="send-btn" style="display:none" onclick="handleSendBtn()" disabled aria-label="送信">
+                    <svg width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M3.4 20.4l17.8-7.5c.8-.35.8-1.45 0-1.8L3.4 3.6c-.66-.29-1.39.2-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .72.73 1.2 1.39.91z"/></svg>
+                </button>
+            </div>
+            <div class="hint">SURGE PRO は間違いを表示することがあります。</div>
+        </div>
+    </div>
+
+
+    <div id="live-overlay">
+        <div class="live-title">SURGE LIVE</div>
+        <div class="live-stage">
+            <div class="live-wave idle" id="live-orb"><i style="--h:54px;animation-delay:0.00s"></i><i style="--h:86px;animation-delay:0.12s"></i><i style="--h:126px;animation-delay:0.24s"></i><i style="--h:164px;animation-delay:0.36s"></i><i style="--h:188px;animation-delay:0.48s"></i><i style="--h:164px;animation-delay:0.60s"></i><i style="--h:188px;animation-delay:0.36s"></i><i style="--h:140px;animation-delay:0.24s"></i><i style="--h:104px;animation-delay:0.12s"></i><i style="--h:72px;animation-delay:0.30s"></i><i style="--h:118px;animation-delay:0.42s"></i><i style="--h:156px;animation-delay:0.54s"></i><i style="--h:128px;animation-delay:0.66s"></i><i style="--h:88px;animation-delay:0.78s"></i><i style="--h:56px;animation-delay:0.90s"></i></div>
+            <div class="live-status" id="live-status">接続中…</div>
+            <div class="live-sub">そのまま話しかけてください。割り込みもできます</div>
+        </div>
+        <div class="live-voices" id="live-voices"></div>
+        <div class="live-controls">
+            <button class="live-ctl" id="live-mute" onclick="toggleLiveMute()" aria-label="マイクのオン・オフ">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            </button>
+            <button class="live-ctl" id="live-mini" onclick="toggleLiveMini()" aria-label="縮小・拡大">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            </button>
+            <button class="live-end" onclick="stopLive()" aria-label="終了">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const WORKER_URL = "https://surge.proluce.workers.dev";
+        let currentChatId = null;
+        let chatHistory = [];
+        let isSending = false;
+        let abortCtl = null;
+        let attachedImages = []; // [{ mimeType, data, dataUrl }]
+
+        function onImageSelected(input) {
+            const files = Array.from(input.files || []);
+            input.value = '';
+            files.slice(0, 10 - attachedImages.length).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const max = 1024;
+                        const scale = Math.min(1, max / Math.max(img.width, img.height));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.round(img.width * scale);
+                        canvas.height = Math.round(img.height * scale);
+                        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                        attachedImages.push({ mimeType: 'image/jpeg', data: dataUrl.split(',')[1], dataUrl });
+                        renderAttachedImages();
+                    };
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+        function renderAttachedImages() {
+            const box = document.getElementById('img-preview');
+            box.innerHTML = '';
+            attachedImages.forEach((im, i) => {
+                const chip = document.createElement('div'); chip.className = 'img-chip';
+                const img = document.createElement('img'); img.src = im.dataUrl; img.alt = '';
+                const btn = document.createElement('button'); btn.textContent = '×'; btn.setAttribute('aria-label', '画像を取り消す');
+                btn.onclick = () => { attachedImages.splice(i, 1); renderAttachedImages(); };
+                chip.appendChild(img); chip.appendChild(btn); box.appendChild(chip);
+            });
+            box.classList.toggle('show', attachedImages.length > 0);
+            updateSendBtn();
+        }
+        function clearAttachedImage() {
+            attachedImages = [];
+            renderAttachedImages();
+        }
+
+        /* テーマ（ダークモード） */
+        function syncThemeColor() {
+            if (t.bubble) { document.documentElement.style.setProperty('--bubble-bg', t.bubble); document.documentElement.style.setProperty('--bubble-text', t.bubbleText); }
+            else { document.documentElement.style.removeProperty('--bubble-bg'); document.documentElement.style.removeProperty('--bubble-text'); }
+            const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', dark ? '#131314' : '#ffffff');
+        }
+        (function initTheme() {
+            const saved = localStorage.getItem('surge_theme');
+            const dark = saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+            const splash = document.getElementById('splash');
+            setTimeout(() => { splash.classList.add('hide'); setTimeout(() => { splash.remove(); syncThemeColor(); }, 420); }, 620);
+        })();
+        function toggleTheme() {
+            if (t.bubble) { document.documentElement.style.setProperty('--bubble-bg', t.bubble); document.documentElement.style.setProperty('--bubble-text', t.bubbleText); }
+            else { document.documentElement.style.removeProperty('--bubble-bg'); document.documentElement.style.removeProperty('--bubble-text'); }
+            const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+            if (dark) { document.documentElement.removeAttribute('data-theme'); localStorage.setItem('surge_theme', 'light'); }
+            else { document.documentElement.setAttribute('data-theme', 'dark'); localStorage.setItem('surge_theme', 'dark'); }
+            syncThemeColor();
+            syncThemeIcon();
+        }
+        function syncThemeIcon() { /* スイッチはCSSで状態表示するため処理なし */ }
+        const COLOR_THEMES = [
+            { id:'surge', name:'SURGE', g:'linear-gradient(70deg,#4285f4,#9b72cb,#d96570)', blue:'#4285f4', bg:'#ffffff', side:'#eef2f8', soft:'#f0f4f9' },
+            { id:'ocean', name:'海', g:'linear-gradient(70deg,#0ea5e9,#2563eb)', blue:'#0284c7', bg:'#f4faff', side:'#e6f3fc', soft:'#eaf5fd' },
+            { id:'sakura', name:'桜', g:'linear-gradient(70deg,#f9a8d4,#ec4899,#f43f5e)', blue:'#ec4899', bg:'#fff7fa', side:'#fdeef4', soft:'#fdf0f5' },
+            { id:'forest', name:'森', g:'linear-gradient(70deg,#34d399,#059669,#0d9488)', blue:'#059669', bg:'#f4fbf7', side:'#e6f5ec', soft:'#eaf6ef' },
+            { id:'sunset', name:'夕焼け', g:'linear-gradient(70deg,#f59e0b,#f97316,#ef4444)', blue:'#ea580c', bg:'#fff9f2', side:'#fdeedd', soft:'#fdf1e3' },
+            { id:'warm', name:'あたたか', g:'linear-gradient(70deg,#d97757,#c15f3c)', blue:'#c15f3c', bg:'#faf9f5', side:'#f0eee6', soft:'#f5f3ec', bubble:'#f0eee6', bubbleText:'#1f1e1d' },
+            { id:'simple', name:'シンプル', g:'linear-gradient(70deg,#10a37f,#0d8a6a)', blue:'#10a37f', bg:'#ffffff', side:'#f9f9f9', soft:'#f4f4f4', bubble:'#f4f4f4', bubbleText:'#0d0d0d' },
+            { id:'sparkle', name:'きらめき', g:'linear-gradient(70deg,#4796e3,#9177c7,#d96570)', blue:'#4796e3', bg:'#f8fafd', side:'#eef2f9', soft:'#f0f4f9', bubble:'#e8eef7', bubbleText:'#1f1f1f' },
+            { id:'mono', name:'モノクロ', g:'linear-gradient(70deg,#3f3f46,#18181b)', blue:'#3f3f46', bg:'#fafafa', side:'#f0f0f0', soft:'#f4f4f5' },
+        ];
+        function applyColor(id) {
+            const t = COLOR_THEMES.find(x=>x.id===id) || COLOR_THEMES[0];
+            document.documentElement.style.setProperty('--surge-gradient', t.g);
+            document.documentElement.style.setProperty('--blue', t.blue);
+            if (t.bubble) { document.documentElement.style.setProperty('--bubble-bg', t.bubble); document.documentElement.style.setProperty('--bubble-text', t.bubbleText); }
+            else { document.documentElement.style.removeProperty('--bubble-bg'); document.documentElement.style.removeProperty('--bubble-text'); }
+            const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+            if (!dark) {
+                document.documentElement.style.setProperty('--bg-main', t.bg);
+                document.documentElement.style.setProperty('--bg-side', t.side);
+                document.documentElement.style.setProperty('--bg-soft', t.soft);
+            } else {
+                document.documentElement.style.removeProperty('--bg-main');
+                document.documentElement.style.removeProperty('--bg-side');
+                document.documentElement.style.removeProperty('--bg-soft');
+            }
+            localStorage.setItem('surge_color', t.id);
+            document.querySelectorAll('.swatch').forEach(b=>b.classList.toggle('on', b.dataset.id===t.id));
+        }
+        let syncTimer=null;
+        function syncCode(){ return localStorage.getItem('surge_sync_code')||''; }
+        function openSyncPage(){ document.getElementById('sync-page').style.display='flex'; const em=localStorage.getItem('surge_sync_email')||''; document.getElementById('sync-email').value=em; document.getElementById('sync-logout').style.display=syncCode()?'block':'none'; document.getElementById('sync-status').textContent=syncCode()?('ログイン中：'+em+'／最終保存：'+(localStorage.getItem('surge_last_save')||'まだ')):''; paintSaveMode(); }
+        async function authSync(signup){
+            const email=document.getElementById('sync-email').value.trim();
+            const pass=document.getElementById('sync-pass').value;
+            const st=document.getElementById('sync-status');
+            if(!email||pass.length<6){ st.textContent='メールと6文字以上のパスワードを入れてください。'; return; }
+            st.textContent='処理中…';
+            try{
+                const ep=signup?'signUp':'signInWithPassword';
+                const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:'+ep+'?key=AIzaSyDFpQp6uHYBzjiIgtNNFJM0shX7rdXjyu8',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pass,returnSecureToken:true})});
+                const d=await r.json();
+                if(!r.ok) throw new Error(d.error&&d.error.message||'error');
+                localStorage.setItem('surge_sync_code','uid-'+d.localId); localStorage.setItem('surge_id_token',d.idToken); localStorage.setItem('surge_refresh_token',d.refreshToken);
+                localStorage.setItem('surge_sync_email',email);
+                const local=JSON.parse(localStorage.getItem('surge_chats')||'{}');
+                await syncRequest('save',local);
+                refreshHistoryList();
+                document.getElementById('sync-logout').style.display='block';
+                st.textContent='ログインできました。履歴が変わるたびに保存されます。';
+            }catch(e){ st.textContent='失敗しました。メールとパスワードを確認してください。'; }
+        }
+        function saveMode(){ return localStorage.getItem('surge_save_mode')||'both'; }
+        function setSaveMode(m){ localStorage.setItem('surge_save_mode',m); paintSaveMode(); if(m!=='device') scheduleSyncSave(); }
+        function paintSaveMode(){ document.querySelectorAll('#save-mode button').forEach(b=>{ const on=b.dataset.mode===saveMode(); b.style.borderColor=on?'var(--blue)':'var(--border)'; b.style.background=on?'var(--bg-soft)':'var(--bg-main)'; }); }
+        async function googleSync(){
+            const st=document.getElementById('sync-status'); st.textContent='Googleログインを開いています…';
+            try{
+                if(window.firebase && !firebase.apps.length){
+                    firebase.initializeApp({apiKey:'AIzaSyDFpQp6uHYBzjiIgtNNFJM0shX7rdXjyu8',authDomain:'yurufuwa-f1025.firebaseapp.com',projectId:'yurufuwa-f1025',storageBucket:'yurufuwa-f1025.firebasestorage.app',messagingSenderId:'426691907824',appId:'1:426691907824:web:394014aad4f9cc9ed0f235'});
+                }
+                const provider=new firebase.auth.GoogleAuthProvider();
+                let result;
+                try{ result=await firebase.auth().signInWithPopup(provider); }
+                catch(e){ sessionStorage.setItem('surge_google_pending','1'); await firebase.auth().signInWithRedirect(provider); return; }
+                const user=result.user;
+                localStorage.setItem('surge_sync_code','uid-'+user.uid);
+                localStorage.setItem('surge_sync_email',user.email||'');
+                localStorage.setItem('surge_id_token',await user.getIdToken());
+                localStorage.setItem('surge_refresh_token',user.refreshToken);
+                const local=JSON.parse(localStorage.getItem('surge_chats')||'{}');
+                await syncRequest('save',local);
+                refreshHistoryList();
+                document.getElementById('sync-logout').style.display='block';
+                st.textContent='Googleでログインできました。履歴が変わるたびに保存されます。';
+            }catch(e){ st.textContent='Googleログインに失敗しました。'; }
+        }
+        function logoutSync(){ localStorage.removeItem('surge_sync_code'); localStorage.removeItem('surge_sync_email'); document.getElementById('sync-logout').style.display='none'; document.getElementById('sync-status').textContent='ログアウトしました。'; }
+        async function freshToken(){
+            const rt=localStorage.getItem('surge_refresh_token');
+            if(!rt) return localStorage.getItem('surge_id_token')||'';
+            try{
+                const r=await fetch('https://securetoken.googleapis.com/v1/token?key=AIzaSyDFpQp6uHYBzjiIgtNNFJM0shX7rdXjyu8',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(rt)});
+                const d=await r.json();
+                if(d.id_token){ localStorage.setItem('surge_id_token',d.id_token); return d.id_token; }
+            }catch(e){}
+            return localStorage.getItem('surge_id_token')||'';
+        }
+        async function syncRequest(action,data){
+            const r=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sync:{code:syncCode(),action,data}})});
+            const d=await r.json();
+            if(!r.ok||d.error) throw new Error(d.error||'sync failed');
+            return d;
+        }
+        async function manualLoad(){
+            const st=document.getElementById('sync-status');
+            if(!syncCode()){ st.textContent='先にログインしてください。'; return; }
+            if(saveMode()==='device'){ st.textContent='端末のみ保存の設定では上書きできません。保存先を変えてください。'; return; }
+            if(!confirm('本体の履歴をクラウドの内容で上書きしますか？')) return;
+            st.textContent='読み込み中…';
+            try{
+                const res=await syncRequest('load');
+                if(!res.data){ st.textContent='クラウドにデータがありません。'; return; }
+                localStorage.setItem('surge_chats',JSON.stringify(res.data));
+                localStorage.setItem('surge_chats_backup',JSON.stringify(res.data));
+                refreshHistoryList();
+                st.textContent='クラウドから読み込みました（'+Object.keys(res.data).length+'件）。左メニューを開いてください。';
+            }catch(e){ st.textContent='読み込みに失敗しました。'; }
+        }
+        function scheduleSyncSave(){
+            if(!syncCode() || saveMode()==='device') return;
+            clearTimeout(syncTimer);
+            syncTimer=setTimeout(async()=>{ try{ const data=JSON.parse(localStorage.getItem('surge_chats')||'{}'); if(!Object.keys(data).length) return; await syncRequest('save',data); localStorage.setItem('surge_last_save',new Date().toLocaleTimeString('ja-JP')); if(saveMode()==='cloud'){ localStorage.removeItem('surge_chats_backup'); } }catch(e){ localStorage.setItem('surge_last_save','失敗'); } },1500);
+        }
+        function openThemePage(){
+            const box=document.getElementById('theme-cards'); box.innerHTML='';
+            const cur=localStorage.getItem('surge_color')||'surge';
+            COLOR_THEMES.forEach(t=>{
+                const c=document.createElement('button'); c.className='theme-card'+(t.id===cur?' on':'');
+                c.innerHTML='<span class="tc-swatch" style="background:'+t.g+'"></span><span><span class="tc-name">'+t.name+'</span><div class="tc-sub">吹き出し・ロゴ・背景の色</div></span>'+(t.id===cur?'<span class="tc-check">使用中</span>':'');
+                c.onclick=()=>{ applyColor(t.id); openThemePage(); };
+                box.appendChild(c);
+            });
+            document.getElementById('theme-page').classList.add('open');
+        }
+        function closeThemePage(){ document.getElementById('theme-page').classList.remove('open'); }
+        (function initColor(){ applyColor(localStorage.getItem('surge_color') || 'surge'); })();
+
+        let initialHTML = '';
+        if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+        document.addEventListener('DOMContentLoaded', () => { try{ refreshHistoryList(); }catch(e){} });
+        (async function checkRedirect(){
+            try{
+                if(!window.firebase) return;
+                if(!firebase.apps.length) firebase.initializeApp({apiKey:'AIzaSyDFpQp6uHYBzjiIgtNNFJM0shX7rdXjyu8',authDomain:'yurufuwa-f1025.firebaseapp.com',projectId:'yurufuwa-f1025',storageBucket:'yurufuwa-f1025.firebasestorage.app',messagingSenderId:'426691907824',appId:'1:426691907824:web:394014aad4f9cc9ed0f235'});
+                await firebase.auth().getRedirectResult().catch(()=>null);
+                firebase.auth().onAuthStateChanged(async (user)=>{
+                if(user && sessionStorage.getItem('surge_google_pending') && localStorage.getItem('surge_sync_code')!=='uid-'+user.uid){ sessionStorage.removeItem('surge_google_pending');
+                    localStorage.setItem('surge_sync_code','uid-'+user.uid);
+                    localStorage.setItem('surge_sync_email',user.email||'');
+                    localStorage.setItem('surge_id_token',await user.getIdToken());
+                    localStorage.setItem('surge_refresh_token',user.refreshToken);
+                    await syncRequest('save',JSON.parse(localStorage.getItem('surge_chats')||'{}')).catch(()=>{});
+                    refreshHistoryList();
+                }
+                });
+            }catch(e){}
+        })();
+        window.onload = () => {
+            initialHTML = document.getElementById('chat-content').innerHTML;
+            syncThemeColor();
+            refreshHistoryList();
+            syncThemeIcon();
+            setupSwipe();
+            setupScrollBtn();
+            setupMic();
+            setupKeyboard();
+            const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+            const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+            if (isIOS && !isStandalone) document.getElementById('install-tip').style.display = 'block';
+        };
+
+        /* スワイプ：メニューを左へスワイプで閉じる／画面左端から右スワイプで開く */
+        function setupMic() {}
+        function setupSwipe() {
+            const sidebar = document.getElementById('sidebar');
+            let sx = 0, sy = 0, tracking = false;
+            sidebar.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; tracking = true; }, { passive: true });
+            sidebar.addEventListener('touchend', e => {
+                if (!tracking) return; tracking = false;
+                const dx = e.changedTouches[0].clientX - sx;
+                const dy = e.changedTouches[0].clientY - sy;
+                if (dx < -55 && Math.abs(dy) < 60 && !sidebar.classList.contains('closed')) toggleSidebar();
+            }, { passive: true });
+            const main = document.getElementById('main-container');
+            let msx = 0, msy = 0, mtracking = false;
+            main.addEventListener('touchstart', e => { msx = e.touches[0].clientX; msy = e.touches[0].clientY; mtracking = msx < 28; }, { passive: true });
+            main.addEventListener('touchend', e => {
+                if (!mtracking) return; mtracking = false;
+                const dx = e.changedTouches[0].clientX - msx;
+                const dy = e.changedTouches[0].clientY - msy;
+                if (dx > 60 && Math.abs(dy) < 60 && sidebar.classList.contains('closed') && window.innerWidth <= 1024) toggleSidebar();
+            }, { passive: true });
+        }
+
+        /* 下へスクロールボタン */
+        function setupScrollBtn() {
+            const win = document.getElementById('chat-window');
+            const btn = document.getElementById('to-bottom');
+            win.addEventListener('scroll', () => {
+                const away = win.scrollHeight - win.scrollTop - win.clientHeight > 240;
+                btn.style.display = away ? 'flex' : 'none';
+            }, { passive: true });
+        }
+
+        /* キーボード対応：アプリ全体を「今見えている画面」の位置と高さにぴったり重ねる。
+           高さだけ変えると二重にずれて全部が上に飛ぶため、位置（offsetTop）も一緒に合わせる。 */
+        function setupKeyboard() {
+            const vv = window.visualViewport;
+            if (!vv) return;
+            const root = document.documentElement;
+            let raf = 0;
+            const apply = () => {
+                cancelAnimationFrame(raf);
+                raf = requestAnimationFrame(() => {
+                    root.style.setProperty('--app-h', Math.round(vv.height) + 'px');
+                    document.body.style.transform = vv.offsetTop > 0 ? 'translateY(' + Math.round(vv.offsetTop) + 'px)' : '';
+                });
+            };
+            vv.addEventListener('resize', apply);
+            vv.addEventListener('scroll', apply);
+            apply();
+            const input = document.getElementById('user-input');
+            input.addEventListener('focus', () => setTimeout(() => scrollToBottom(true), 400));
+        }
+
+        /* 音声入力（対応ブラウザだけボタンを出す） */
+
+
+        function refreshHistoryList() {
+            try {
+                const cur = localStorage.getItem('surge_chats');
+                const bak = localStorage.getItem('surge_chats_backup');
+                if ((!cur || cur === '{}') && bak && bak !== '{}') localStorage.setItem('surge_chats', bak);
+                else if (cur && cur !== '{}') localStorage.setItem('surge_chats_backup', cur);
+            } catch(e) {}
+            scheduleSyncSave();
+            const historyList = document.getElementById('history-list');
+            historyList.innerHTML = "";
+            const allChats = JSON.parse(localStorage.getItem('surge_chats') || '{}');
+            const ids = Object.keys(allChats).sort().reverse();
+            if (ids.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'history-empty';
+                empty.textContent = 'まだ会話がありません。新しいチャットから始めましょう。';
+                historyList.appendChild(empty);
+                return;
+            }
+            ids.forEach(id => {
+                const chatData = allChats[id];
+                const historyItem = document.createElement('div');
+                historyItem.className = 'history-item' + (id === currentChatId ? ' active' : '');
+                const titleSpan = document.createElement('span');
+                titleSpan.textContent = chatData.title;
+                titleSpan.onclick = () => { loadChat(id); if (window.innerWidth <= 768) toggleSidebar(); };
+                const delBtn = document.createElement('div');
+                delBtn.className = 'delete-btn';
+                delBtn.setAttribute('role', 'button');
+                delBtn.setAttribute('aria-label', 'この会話を削除');
+                delBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M9 3v1H4v2h1v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6h1V4h-5V3H9m0 5h2v11H9V8m4 0h2v11h-2V8z"/></svg>';
+                delBtn.onclick = (e) => { e.stopPropagation(); deleteChat(id); };
+                historyItem.appendChild(titleSpan);
+                historyItem.appendChild(delBtn);
+                historyList.appendChild(historyItem);
+            });
+        }
+
+        function deleteChat(id) {
+            if (!confirm("この会話を削除しますか？")) return;
+            const allChats = JSON.parse(localStorage.getItem('surge_chats') || '{}');
+            delete allChats[id];
+            localStorage.setItem('surge_chats', JSON.stringify(allChats));
+            if (currentChatId === id) { refreshHistoryList(); startNewChat(); return; }
+            refreshHistoryList();
+        }
+
+        function loadChat(id) {
+            currentChatId = id;
+            const allChats = JSON.parse(localStorage.getItem('surge_chats') || '{}');
+            const chatData = allChats[id];
+            const chatContent = document.getElementById('chat-content');
+            chatContent.innerHTML = "";
+            chatData.messages.forEach(msg => {
+                if (msg.role === "user") appendUserMsg(msg.parts[0].text);
+                else { const id = appendAiMsg(msg.parts[0].text); renderSources(id, msg.sources); }
+            });
+            chatHistory = chatData.messages;
+            document.getElementById('new-chat-btn').style.display = 'flex';
+            refreshHistoryList();
+            scrollToBottom();
+        }
+
+        function copyText(text, btn) {
+            navigator.clipboard.writeText(text).then(() => {
+                if (btn) { const old = btn.innerHTML; btn.innerHTML = '✓ コピーしました'; setTimeout(() => { btn.innerHTML = old; }, 1600); }
+            }).catch(() => alert("コピーできませんでした。"));
+        }
+
+        function copyChat() {
+            const textToCopy = chatHistory.map(m => (m.role === 'user' ? 'ユーザー' : 'AI') + ': ' + m.parts[0].text).join('\n\n');
+            copyText(textToCopy, null);
+            if (navigator.clipboard) alert("会話をコピーしました。");
+        }
+
+        function makeMsgActions(getText) {
+            const wrap = document.createElement('div');
+            wrap.className = 'msg-actions';
+            const copyBtn = document.createElement('button');
+            copyBtn.className = 'action-chip';
+            copyBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24"><path fill="currentColor" d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg>この回答をコピー';
+            copyBtn.onclick = () => copyText(getText(), copyBtn);
+            const shareBtn = document.createElement('button');
+            shareBtn.className = 'action-chip';
+            shareBtn.textContent = '会話全体をコピー';
+            shareBtn.onclick = () => copyChat();
+            wrap.appendChild(copyBtn);
+            wrap.appendChild(shareBtn);
+            if (navigator.share) {
+                const navShare = document.createElement('button');
+                navShare.className = 'action-chip';
+                navShare.textContent = '共有する';
+                navShare.onclick = () => { navigator.share({ text: getText() }).catch(() => {}); };
+                wrap.appendChild(navShare);
+            }
+            const regen = document.createElement('button');
+            regen.className = 'action-chip';
+            regen.textContent = '↻ もう一度生成';
+            regen.onclick = () => regenerateLast();
+            wrap.appendChild(regen);
+            return wrap;
+        }
+
+        function appendUserMsg(text, imageDataUrls = null) {
+            const wrap = document.createElement('div');
+            wrap.className = 'message user-msg';
+            const bubble = document.createElement('div');
+            bubble.className = 'user-text';
+            (Array.isArray(imageDataUrls) ? imageDataUrls : (imageDataUrls ? [imageDataUrls] : [])).forEach(u => {
+                const img = document.createElement('img');
+                img.className = 'user-img';
+                img.src = u;
+                img.alt = '添付画像';
+                bubble.appendChild(img);
+            });
+            if (text) { const t=document.createElement('div'); t.textContent=text; bubble.appendChild(t); }
+            wrap.appendChild(bubble);
+            document.getElementById('chat-content').appendChild(wrap);
+        }
+
+        function renderSources(aiId, sources) {
+            if (!sources || sources.length === 0) return;
+            const wrap = document.getElementById(aiId);
+            if (!wrap || wrap.querySelector('.sources')) return;
+            const box = document.createElement('div');
+            box.className = 'sources';
+            const label = document.createElement('div');
+            label.className = 'sources-label';
+            label.textContent = '出典';
+            box.appendChild(label);
+            sources.slice(0, 8).forEach((s, i) => {
+                const a = document.createElement('a');
+                a.className = 'source-chip';
+                a.href = s.uri;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.textContent = `${i + 1}. ${s.title}`;
+                box.appendChild(a);
+            });
+            const actions = wrap.querySelector('.msg-actions');
+            if (actions) wrap.insertBefore(box, actions); else wrap.appendChild(box);
+        }
+
+        function linkify(el, text) {
+            el.textContent = '';
+            text.split('\n').forEach((line, li) => {
+                if (li > 0) el.appendChild(document.createElement('br'));
+                if (/^\s*-{3,}\s*$/.test(line)) { const hr=document.createElement('span'); hr.className='md-hr'; el.appendChild(hr); return; }
+                let parent = el;
+                const hm = line.match(/^\s*#{1,6}\s*(.*)$/);
+                if (hm) { parent = document.createElement('span'); parent.className = 'md-h'; el.appendChild(parent); line = hm[1]; }
+                line = line.replace(/^\s*[*+-]\s+/, '・');
+                const re = /\*\*([^*]+)\*\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|([^\s：:（(]{2,30})[：:]\s*(https?:\/\/[^\s<>"'）)]+)|([^\s（(]{2,30})（(https?:\/\/[^\s）)]+)）|(https?:\/\/[^\s<>"'）)]+)|((?:[a-zA-Z0-9-]+\.)+(?:com|net|org|jp|io|ai|co|me|tv|info|site|app|dev|xyz|f5\.si)(?:\/[^\s<>"'）)]*)?)/g;
+                let last = 0, m;
+                while ((m = re.exec(line))) {
+                    if (m.index > last) parent.appendChild(document.createTextNode(line.slice(last, m.index).replace(/\*+/g,'')));
+                    if (m[1]) { const b = document.createElement('strong'); b.textContent = m[1]; parent.appendChild(b); }
+                    else {
+                        const a = document.createElement('a');
+                        if (m[2]) { a.href = m[3]; a.textContent = m[2]; }
+                        else if (m[4]) { a.href = m[5]; a.textContent = m[4]; }
+                        else if (m[6]) { a.href = m[7]; a.textContent = m[6]; }
+                        else if (m[8]) { a.href = m[8]; a.textContent = m[8]; }
+                        else { a.href = 'https://' + m[9]; a.textContent = m[9]; }
+                        a.target = '_blank'; a.rel = 'noopener';
+                        parent.appendChild(a);
+                    }
+                    last = m.index + m[0].length;
+                }
+                if (last < line.length) parent.appendChild(document.createTextNode(line.slice(last).replace(/\*+/g,'')));
+            });
+        }
+        function appendAiMsg(text, id = null) {
+            const aiId = id || "ai-" + Date.now();
+            const wrap = document.createElement('div');
+            wrap.className = 'message ai-msg';
+            wrap.id = aiId;
+            const row = document.createElement('div');
+            row.className = 'ai-row';
+            const icon = document.createElement('div');
+            icon.className = 'ai-icon';
+            icon.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24"><path fill="#fff" d="M12 1.8 L14.3 9.7 L22.2 12 L14.3 14.3 L12 22.2 L9.7 14.3 L1.8 12 L9.7 9.7 Z"/></svg>';
+            const body = document.createElement('div');
+            body.className = 'ai-text';
+            linkify(body, text);
+            row.appendChild(icon);
+            row.appendChild(body);
+            wrap.appendChild(row);
+            wrap.appendChild(makeMsgActions(() => body.textContent));
+            document.getElementById('chat-content').appendChild(wrap);
+            return aiId;
+        }
+
+        function regenerateLast() {
+            if (isSending) return;
+            for (let i = chatHistory.length - 1; i >= 0; i--) {
+                if (chatHistory[i].role === 'user') {
+                    const lastUser = chatHistory[i].parts[0].text;
+                    chatHistory = chatHistory.slice(0, i);
+                    const content = document.getElementById('chat-content');
+                    const msgs = content.querySelectorAll('.message');
+                    for (let j = msgs.length - 1; j >= 0; j--) {
+                        if (msgs[j].classList.contains('ai-msg') || msgs[j].classList.contains('user-msg')) {
+                            const wasUser = msgs[j].classList.contains('user-msg');
+                            msgs[j].remove();
+                            if (wasUser) break;
+                        }
+                    }
+                    const input = document.getElementById('user-input');
+                    input.value = lastUser;
+                    sendMsg();
+                    return;
+                }
+            }
+        }
+
+        function setTyping(aiId) {
+            const el = document.getElementById(aiId);
+            if (!el) return;
+            const body = el.querySelector('.ai-text');
+            body.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+        }
+
+        async function sendMsg() {
+            if (isSending) return;
+            const input = document.getElementById('user-input');
+            const text = input.value.trim();
+            const images = attachedImages.slice();
+            if (!text && images.length === 0) return;
+            const promptText = text || "この画像について教えて";
+            const initialView = document.getElementById('initial-view');
+            if (initialView) initialView.remove();
+            document.getElementById('new-chat-btn').style.display = 'flex';
+            if (!currentChatId) currentChatId = "chat-" + Date.now();
+            appendUserMsg(text, images.map(im => im.dataUrl));
+            input.value = "";
+            clearAttachedImage();
+            autoResize();
+            isSending = true;
+            abortCtl = new AbortController();
+            updateSendBtn();
+            const aiId = appendAiMsg("");
+            setTyping(aiId);
+            scrollToBottom();
+            const bodyEl = document.getElementById(aiId).querySelector('.ai-text');
+            let aiResponseText = "";
+            let sources = [];
+            try {
+                const payload = { inputs: promptText, history: chatHistory, stream: true };
+                if (images.length) payload.images = images.map(im => ({ mimeType: im.mimeType, data: im.data }));
+                const response = await fetch(WORKER_URL, {
+                    method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload),
+                    signal: abortCtl.signal
+                });
+                const contentType = response.headers.get('content-type') || '';
+                if (!response.ok || !contentType.includes('text/event-stream')) {
+                    // ストリーミングでなければ通常応答として読む
+                    const data = await response.json().catch(() => null);
+                    if (!data || !data[0]) throw new Error('bad response');
+                    aiResponseText = data[0].generated_text.replace("AI: ", "");
+                    sources = data[0].sources || [];
+                    linkify(bodyEl, aiResponseText);
+                } else {
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder();
+                    let buffer = "";
+                    let started = false;
+                    const handleLine = (line) => {
+                        if (!line.startsWith('data:')) return;
+                        const jsonStr = line.slice(5).trim();
+                        if (!jsonStr || jsonStr === '[DONE]') return;
+                        try {
+                            const chunk = JSON.parse(jsonStr);
+                            if (chunk.text) {
+                                if (!started) { started = true; bodyEl.textContent = ""; }
+                                aiResponseText += chunk.text;
+                                linkify(bodyEl, aiResponseText);
+                                scrollToBottom();
+                            }
+                            if (chunk.sources) sources = chunk.sources;
+                        } catch (e) {}
+                    };
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
+                        buffer += decoder.decode(value, { stream: true });
+                        const lines = buffer.split('\n');
+                        buffer = lines.pop();
+                        lines.forEach(handleLine);
+                    }
+                    buffer += decoder.decode();
+                    buffer.split('\n').forEach(handleLine);
+                    if (!aiResponseText) aiResponseText = "応答なし";
+                    linkify(bodyEl, aiResponseText);
+                }
+                renderSources(aiId, sources);
+                chatHistory.push({ role: "user", parts: [{ text: images.length ? promptText + "（画像添付）" : promptText }] });
+                chatHistory.push({ role: "model", parts: [{ text: aiResponseText }], sources: sources });
+                const allChats = JSON.parse(localStorage.getItem('surge_chats') || '{}');
+                allChats[currentChatId] = { title: allChats[currentChatId]?.title || promptText, messages: chatHistory };
+                localStorage.setItem('surge_chats', JSON.stringify(allChats));
+                refreshHistoryList();
+                scrollToBottom();
+            } catch (e) {
+                if (e && e.name === 'AbortError') {
+                    linkify(bodyEl, aiResponseText ? aiResponseText + "\n（生成を停止しました）" : "生成を停止しました。");
+                } else if (!aiResponseText) {
+                    bodyEl.textContent = "接続に問題が発生しました。時間をおいてもう一度お試しください。";
+                }
+            } finally {
+                isSending = false;
+                updateSendBtn();
+            }
+        }
+
+        function scrollToBottom() {
+            const win = document.getElementById('chat-window');
+            setTimeout(() => { win.scrollTop = win.scrollHeight; }, 50);
+        }
+
+        function startNewChat() {
+            if (abortCtl) abortCtl.abort();
+            const content = document.getElementById('chat-content');
+            content.style.transition = 'opacity .16s ease, transform .16s ease';
+            content.style.opacity = '0';
+            content.style.transform = 'translateX(-30px)';
+            setTimeout(() => {
+                currentChatId = null;
+                chatHistory = [];
+                content.innerHTML = initialHTML;
+                document.getElementById('new-chat-btn').style.display = 'none';
+                const input = document.getElementById('user-input');
+                input.value = '';
+                autoResize();
+                updateSendBtn();
+                content.style.transition = '';
+                content.style.opacity = '';
+                content.style.transform = '';
+                content.classList.add('enter-right', 'no-replay');
+                setTimeout(() => content.classList.remove('enter-right'), 360);
+                document.getElementById('chat-window').scrollTop = 0;
+                refreshHistoryList();
+                const sb = document.getElementById('sidebar');
+                if (!sb.classList.contains('closed') && window.innerWidth <= 1024) toggleSidebar();
+            }, 190);
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('closed');
+            refreshHistoryList();
+        }
+
+        const inputEl = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        function autoResize() {
+            inputEl.style.height = 'auto';
+            inputEl.style.height = Math.min(inputEl.scrollHeight, 140) + 'px';
+        }
+        const SEND_ICON = sendBtn.innerHTML;
+        const STOP_ICON = '<svg width="20" height="20" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
+        function updateSendBtn() {
+            const liveBtn = document.getElementById('live-btn');
+            const hasText = inputEl.value.trim().length > 0 || attachedImages.length > 0;
+            if (liveBtn) liveBtn.style.display = (hasText || isSending) ? 'none' : 'flex';
+            sendBtn.style.display = (hasText || isSending) ? 'flex' : 'none';
+            if (isSending) {
+                sendBtn.disabled = false;
+                sendBtn.innerHTML = STOP_ICON;
+                sendBtn.setAttribute('aria-label', '生成を停止');
+            } else {
+                sendBtn.disabled = inputEl.value.trim().length === 0 && attachedImages.length === 0;
+                sendBtn.innerHTML = SEND_ICON;
+                sendBtn.setAttribute('aria-label', '送信');
+            }
+        }
+        function handleSendBtn() {
+            if (isSending) { if (abortCtl) abortCtl.abort(); return; }
+            sendMsg();
+        }
+        inputEl.addEventListener('input', () => { autoResize(); updateSendBtn(); });
+        updateSendBtn();
+        inputEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+                e.preventDefault();
+                sendMsg();
+            }
+        });
+
+        function setQuickInput(text) {
+            const input = document.getElementById('user-input');
+            input.value = text;
+            autoResize();
+            updateSendBtn();
+            input.focus();
+            input.setSelectionRange(input.value.length, input.value.length);
+        }
+            // ---------- Gemini Live 音声会話 ----------
+        let liveWs=null, liveStream=null, liveCtx=null, liveNode=null, livePlayCtx=null, livePlayAt=0, liveOn=false, liveSources=[];
+        const liveEl=id=>document.getElementById(id);
+        function liveStatus(t){ liveEl('live-status').textContent=t; }
+        let liveTurns=[], liveUserBuf='', liveAiBuf='', liveChatId=null, liveSrcList=[];
+        function liveLine(cls,text){ if(cls==='me') liveUserBuf+=text; else liveAiBuf+=text; }
+        function liveDone(){
+            const u=liveUserBuf.trim(), a=liveAiBuf.trim();
+            if(u) liveTurns.push({role:'user',text:u});
+            if(a) liveTurns.push({role:'model',text:a});
+            liveUserBuf=''; liveAiBuf='';
+        }
+        function saveLiveToChat(){
+            liveDone();
+            if(!liveTurns.length) return;
+            const targetId=liveChatId||currentChatId||('chat-'+Date.now());
+            const sameChat=(targetId===currentChatId);
+            const allChats=JSON.parse(localStorage.getItem('surge_chats')||'{}');
+            const msgs=sameChat?chatHistory:((allChats[targetId]&&allChats[targetId].messages)||[]);
+            if(sameChat){
+                const iv=document.getElementById('initial-view'); if(iv) iv.remove();
+                document.getElementById('new-chat-btn').style.display='flex';
+            }
+            liveTurns.forEach(t=>{
+                if(sameChat){ if(t.role==='user') appendUserMsg(t.text); else { const aid=appendAiMsg(t.text); if(liveSrcList.length && /天気|電車|遅延|運行|雨|気温/.test(t.text)) renderSources(aid,liveSrcList); } }
+                msgs.push({role:t.role,parts:[{text:t.text}]});
+            });
+            const firstUser=liveTurns.find(t=>t.role==='user');
+            allChats[targetId]={title:allChats[targetId]?.title||(firstUser?firstUser.text:'Live会話'),messages:msgs};
+            localStorage.setItem('surge_chats',JSON.stringify(allChats));
+            if(typeof refreshHistoryList==='function') refreshHistoryList();
+            liveTurns=[];
+            if(sameChat) scrollToBottom();
+        }
+        let liveMuted=false;
+        function liveChime(up){
+            try{
+                const ctx=up?(liveCtx||new (window.AudioContext||window.webkitAudioContext)()):new (window.AudioContext||window.webkitAudioContext)();
+                if(ctx.state==='suspended') ctx.resume();
+                const master=ctx.createGain(); master.gain.value=up?0.9:3.2;
+                const verb=ctx.createConvolver();
+                const len=ctx.sampleRate*1.4, ir=ctx.createBuffer(2,len,ctx.sampleRate);
+                for(let ch=0;ch<2;ch++){ const d=ir.getChannelData(ch); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6); }
+                verb.buffer=ir;
+                const wet=ctx.createGain(); wet.gain.value=0.35;
+                master.connect(ctx.destination); master.connect(verb); verb.connect(wet); wet.connect(ctx.destination);
+                const notes=up?[587.33,880]:[880,587.33];
+                notes.forEach((f,i)=>{
+                    const t=ctx.currentTime+i*0.16;
+                    [[f,up?0.11:0.34],[f*2,up?0.028:0.09]].forEach(([fr,amp])=>{
+                        const o=ctx.createOscillator(), g=ctx.createGain();
+                        o.type='sine'; o.frequency.value=fr;
+                        g.gain.setValueAtTime(0,t);
+                        g.gain.linearRampToValueAtTime(amp,t+0.045);
+                        g.gain.exponentialRampToValueAtTime(0.0001,t+1.15);
+                        o.connect(g); g.connect(master);
+                        o.start(t); o.stop(t+1.2);
+                    });
+                });
+            }catch(e){}
+        }
+        function toggleLiveMini(){ liveEl('live-overlay').classList.toggle('mini'); }
+        document.addEventListener('click',e=>{ const ov=liveEl('live-overlay'); if(ov.classList.contains('mini') && ov.contains(e.target) && !e.target.closest('button')) ov.classList.remove('mini'); });
+        const LIVE_VOICES=[['Aoede','アオエデ（明るい）'],['Puck','パック（元気）'],['Kore','コレ（しっかり）'],['Charon','カロン（落ち着いた）'],['Fenrir','フェンリル（力強い）'],['Leda','レダ（若い）'],['Orus','オルス（ firm ）'],['Zephyr','ゼファー（爽やか）']];
+        function renderLiveVoices(){
+            const box=liveEl('live-voices'); if(!box) return;
+            const cur=localStorage.getItem('surge_live_voice')||'Aoede';
+            box.innerHTML='';
+            LIVE_VOICES.forEach(([id,label])=>{
+                const b=document.createElement('button'); b.textContent=label.replace(' firm ','しっかり');
+                if(id===cur) b.className='on';
+                b.onclick=async()=>{ localStorage.setItem('surge_live_voice',id); renderLiveVoices(); if(liveOn||liveWs){ stopLive(); setTimeout(startLive,350); } };
+                box.appendChild(b);
+            });
+        }
+        function toggleLiveMute(){
+            liveMuted=!liveMuted;
+            if(liveStream) liveStream.getAudioTracks().forEach(t=>t.enabled=!liveMuted);
+            liveEl('live-mute').classList.toggle('muted',liveMuted);
+            liveStatus(liveMuted?'マイクはオフです':'話しかけてください');
+        }
+        async function startLive(){
+            if(liveOn) return;
+            liveEl('live-overlay').classList.add('open');
+            liveMuted=false; liveEl('live-overlay').classList.remove('mini'); liveTurns=[]; liveChatId=currentChatId||('chat-'+Date.now()); if(!currentChatId) currentChatId=liveChatId; liveUserBuf=''; liveAiBuf=''; liveEl('live-mute').classList.remove('muted'); renderLiveVoices();
+            liveStatus('接続中…');
+            try{
+                const res=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({liveToken:true, voice:localStorage.getItem('surge_live_voice')||'Aoede'})});
+                const data=await res.json();
+                if(!data.token) throw new Error(data.error||'トークンを取得できませんでした');
+                liveStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:{exact:true},noiseSuppression:true,autoGainControl:true,channelCount:1}});
+                liveCtx=new (window.AudioContext||window.webkitAudioContext)();
+                livePlayCtx=liveCtx;
+                livePlayAt=0;
+                const url='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token='+encodeURIComponent(data.token);
+                liveWs=new WebSocket(url);
+                liveWs.onopen=()=>{ liveWs.send(JSON.stringify({setup:{model:'models/'+data.model}})); };
+                liveWs.onmessage=async ev=>{
+                    let msg; try{ msg=JSON.parse(typeof ev.data==='string'?ev.data:await ev.data.text()); }catch(e){ return; }
+                    if(msg.setupComplete){ liveChime(true);
+                        liveOn=true; liveStatus('話しかけてください'); liveEl('live-orb').className='live-wave listening';
+                        if(chatHistory.length){
+                            const turns=chatHistory.slice(-20).map(m=>({role:m.role==='model'?'model':'user',parts:[{text:m.parts[0].text}]}));
+                            liveWs.send(JSON.stringify({clientContent:{turns,turnComplete:false}}));
+                        }
+                        startMicSend();
+                        // 最新情報（天気・電車）を先に取得して文脈に入れる
+                        fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({history:[],inputs:'東京の今日と明日の天気、首都圏の電車の運行・遅延状況を、事実だけ短く教えて'})})
+                          .then(r=>r.json()).then(d=>{
+                            const t=(Array.isArray(d)?d[0].generated_text:d.generated_text)||'';
+                            liveSrcList=((Array.isArray(d)?d[0].sources:d.sources)||[]).slice(0,8); const srcs=liveSrcList.slice(0,4).map(x=>x.title).filter(Boolean).join('、');
+                            if(t&&liveWs&&liveWs.readyState===1) liveWs.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:'（参考情報：'+t.replace(/^AI:\s*/,'')+'）天気や電車について聞かれたら、この情報をもとに答え、根拠として出典名（'+srcs+'）を口頭で添えてください。'}]}],turnComplete:false}}));
+                          }).catch(()=>{});
+                        return;
+                    }
+                    const sc=msg.serverContent;
+                    if(sc){
+                        if(sc.inputTranscription?.text) liveLine('me',sc.inputTranscription.text);
+                        if(sc.outputTranscription?.text) liveLine('ai',sc.outputTranscription.text);
+                        const parts=sc.modelTurn?.parts||[];
+                        for(const part of parts){
+                            if(part.inlineData?.data) playPcm(part.inlineData.data);
+                            if(part.text) liveLine('ai',part.text);
+                        }
+                        if(sc.turnComplete){ liveDone(); saveLiveToChat(); liveStatus('話しかけてください'); liveEl('live-orb').className='live-wave listening'; }
+                        if(sc.interrupted){ liveSources.forEach(n=>{try{n.stop()}catch(e){}}); liveSources=[]; livePlayAt=0; liveAiBuf=''; liveStatus('話しかけてください'); liveEl('live-orb').className='live-wave listening'; }
+                    }
+                };
+                liveWs.onclose=()=>{ if(liveEl('live-overlay').classList.contains('open')) liveStatus('接続が切れました'); cleanupLive(false); };
+                liveWs.onerror=()=>{ liveStatus('接続できませんでした'); };
+            }catch(e){ liveStatus('開始できませんでした：'+e.message); }
+        }
+        function startMicSend(){
+            const src=liveCtx.createMediaStreamSource(liveStream);
+            liveNode=liveCtx.createScriptProcessor(4096,1,1);
+            const ratio=liveCtx.sampleRate/16000;
+            liveNode.onaudioprocess=e=>{
+                if(!liveWs||liveWs.readyState!==1) return;
+                const input=e.inputBuffer.getChannelData(0);
+                { let sum=0; for(let i=0;i<input.length;i+=16) sum+=input[i]*input[i];
+                  const rms=Math.min(1,Math.sqrt(sum/(input.length/16))*3.2);
+                  const bars=liveEl('live-orb').children;
+                  for(let i=0;i<bars.length;i++){ const c=1-Math.abs(i-(bars.length-1)/2)/((bars.length-1)/2); bars[i].style.height=(22+rms*150*(0.35+0.65*c))+'px'; } }
+                // AI再生中は大きな声のときだけ送る（自分の声の拾い防止）
+                if(livePlayCtx && livePlayAt>livePlayCtx.currentTime){
+                    let sum=0; for(let i=0;i<input.length;i+=16) sum+=input[i]*input[i];
+                    const rms=Math.sqrt(sum/(input.length/16));
+                    if(rms<0.09) return;
+                }
+                const outLen=Math.floor(input.length/ratio);
+                const pcm=new Int16Array(outLen);
+                for(let i=0;i<outLen;i++){
+                    const v=Math.max(-1,Math.min(1,input[Math.floor(i*ratio)]));
+                    pcm[i]=v<0?v*0x8000:v*0x7FFF;
+                }
+                let bin=''; const bytes=new Uint8Array(pcm.buffer);
+                for(let i=0;i<bytes.length;i+=8192) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+                liveWs.send(JSON.stringify({realtimeInput:{audio:{data:btoa(bin),mimeType:'audio/pcm;rate=16000'}}}));
+            };
+            src.connect(liveNode); liveNode.connect(liveCtx.destination);
+        }
+        function playPcm(b64){
+            try{
+                const bin=atob(b64); const bytes=new Uint8Array(bin.length);
+                for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+                const pcm=new Int16Array(bytes.buffer);
+                const buf=livePlayCtx.createBuffer(1,pcm.length,24000);
+                const ch=buf.getChannelData(0);
+                for(let i=0;i<pcm.length;i++) ch[i]=pcm[i]/32768;
+                const node=livePlayCtx.createBufferSource(); node.buffer=buf; node.connect(livePlayCtx.destination);
+                const now=livePlayCtx.currentTime;
+                if(livePlayAt<now+0.02) livePlayAt=now+0.35;
+                node.start(livePlayAt); livePlayAt+=buf.duration; liveSources.push(node); node.onended=()=>{ liveSources=liveSources.filter(n=>n!==node); };
+                liveEl('live-orb').className='live-wave speaking'; liveStatus('話しています…');
+            }catch(e){}
+        }
+        function cleanupLive(closeOverlay=true){
+            liveOn=false;
+            try{ liveNode&&liveNode.disconnect(); }catch(e){}
+            try{ liveStream&&liveStream.getTracks().forEach(t=>t.stop()); }catch(e){}
+            try{ liveCtx&&liveCtx.close(); }catch(e){}
+            
+            liveNode=liveStream=liveCtx=livePlayCtx=null;
+            if(closeOverlay) liveEl('live-overlay').classList.remove('open');
+        }
+        function stopLive(){
+            liveChime(false);
+            try{ liveWs&&liveWs.close(); }catch(e){}
+            liveWs=null; cleanupLive(true); saveLiveToChat();
+        }
+        // 宣伝ページ用デモ表示（?demo=chat|weather|image）
+        (function demoMode(){
+            const demo = new URLSearchParams(location.search).get('demo');
+            if (!demo) return;
+            const sp=document.getElementById('splash'); if(sp) sp.remove();
+            const iv = document.getElementById('initial-view');
+            if (iv) iv.remove();
+            document.getElementById('new-chat-btn').style.display = 'flex';
+            if (demo === 'chat') {
+                appendUserMsg('富士山の高さは？');
+                appendAiMsg('富士山の標高は3,776mで、日本で一番高い山です。静岡県と山梨県にまたがっていて、夏には多くの登山者が訪れます。');
+            } else if (demo === 'weather') {
+                appendUserMsg('明日の天気は？');
+                const id = appendAiMsg('明日の東京は雨、最高7°C・最低5.6°Cの予報です。降水確率は100%なので、傘をお持ちください。');
+                renderSources(id, [
+                    { title: '東京の天気予報 - ウェザーニュース', uri: 'https://weathernews.jp/' },
+                    { title: '東京の天気 - Yahoo!天気', uri: 'https://weather.yahoo.co.jp/' },
+                    { title: '気象庁 天気予報', uri: 'https://www.jma.go.jp/' }
+                ]);
+            } else if (demo === 'image') {
+                const mk = (c1, c2) => { const cv = document.createElement('canvas'); cv.width = cv.height = 240; const g = cv.getContext('2d'); const gr = g.createLinearGradient(0,0,240,240); gr.addColorStop(0,c1); gr.addColorStop(1,c2); g.fillStyle = gr; g.fillRect(0,0,240,240); return cv.toDataURL(); };
+                const st = document.createElement('style');
+                st.textContent = '.user-img{width:72px;height:72px;object-fit:cover;border-radius:12px;margin:0 6px 6px 0}';
+                document.head.appendChild(st);
+                appendUserMsg('この4枚の違いを教えて', [mk('#8ab4f8','#4285f4'), mk('#f9ab78','#e8710a'), mk('#81c995','#1e8e3e'), mk('#c58af9','#7b5cd6')]);
+                appendAiMsg('1枚目は青系の寒色、2枚目はオレンジの暖色で印象が大きく違います。3枚目は緑、4枚目は紫のグラデーションです。');
+            }
+        })();
+</script>
+</body>
+</html>
