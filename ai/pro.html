@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612141646";
+        const APP_VERSION = "202612141650";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -813,7 +813,7 @@
         }
         let syncTimer=null;
         function syncCode(){ return localStorage.getItem('surge_sync_code')||''; }
-        function openSyncPage(){ document.getElementById('sync-page').style.display='flex'; const em=localStorage.getItem('surge_sync_email')||''; document.getElementById('sync-email').value=em; document.getElementById('sync-logout').style.display=syncCode()?'block':'none'; document.getElementById('sync-status').textContent=syncCode()?('ログイン中：'+em+'（履歴が変わるたびに保存されます）'):''; paintSaveMode(); }
+        function openSyncPage(){ document.getElementById('sync-page').style.display='flex'; const em=localStorage.getItem('surge_sync_email')||''; document.getElementById('sync-email').value=em; document.getElementById('sync-logout').style.display=syncCode()?'block':'none'; document.getElementById('sync-status').textContent=syncCode()?('ログイン中：'+em+'／最終保存：'+(localStorage.getItem('surge_last_save')||'まだ')):''; paintSaveMode(); }
         async function authSync(signup){
             const email=document.getElementById('sync-email').value.trim();
             const pass=document.getElementById('sync-pass').value;
@@ -894,7 +894,7 @@
         function scheduleSyncSave(){
             if(!syncCode() || saveMode()==='device') return;
             clearTimeout(syncTimer);
-            syncTimer=setTimeout(async()=>{ try{ await syncRequest('save',JSON.parse(localStorage.getItem('surge_chats')||'{}')); if(saveMode()==='cloud'){ localStorage.removeItem('surge_chats_backup'); } }catch(e){} },1500);
+            syncTimer=setTimeout(async()=>{ try{ const data=JSON.parse(localStorage.getItem('surge_chats')||'{}'); if(!Object.keys(data).length) return; await syncRequest('save',data); localStorage.setItem('surge_last_save',new Date().toLocaleTimeString('ja-JP')); if(saveMode()==='cloud'){ localStorage.removeItem('surge_chats_backup'); } }catch(e){ localStorage.setItem('surge_last_save','失敗'); } },1500);
         }
         function openThemePage(){
             const box=document.getElementById('theme-cards'); box.innerHTML='';
