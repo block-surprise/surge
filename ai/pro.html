@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612142228";
+        const APP_VERSION = "202612142232";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -775,6 +775,7 @@
             if (dark) { document.documentElement.removeAttribute('data-theme'); localStorage.setItem('surge_theme', 'light'); }
             else { document.documentElement.setAttribute('data-theme', 'dark'); localStorage.setItem('surge_theme', 'dark'); }
             syncThemeColor();
+            if (typeof applyColor==='function') applyColor(localStorage.getItem('surge_color')||'surge');
             syncThemeIcon();
         }
         function syncThemeIcon() { /* スイッチはCSSで状態表示するため処理なし */ }
