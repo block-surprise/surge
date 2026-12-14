@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612141732";
+        const APP_VERSION = "202612141736";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -355,10 +355,10 @@
             background: var(--surge-gradient); display: flex; align-items: center; justify-content: center;
             box-shadow: 0 3px 8px rgba(155,114,203,.35);
         }
-        .side-footer { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 8px; }
+        .side-footer { border-top: 1px solid var(--border); padding-top: 4px; margin-top: 4px; }
         .theme-row {
-            display: flex; align-items: center; gap: 11px; min-height: 46px;
-            padding: 8px 10px; border-radius: 10px; cursor: pointer; color: var(--text-sub);
+            display: flex; align-items: center; gap: 10px; min-height: 40px;
+            padding: 4px 10px; border-radius: 10px; cursor: pointer; color: var(--text-sub);
             font-size: 14px; font-weight: 500; transition: background .15s;
         }
         .theme-row:hover { background: var(--hover-color); }
@@ -372,7 +372,7 @@
         }
         [data-theme="dark"] .theme-row .switch { background: var(--blue); }
         [data-theme="dark"] .theme-row .knob { left: 22px; }
-        .mini-links { display: flex; gap: 6px; align-items: center; padding: 8px 10px 2px; font-size: 12px; color: var(--text-sub); }
+        .mini-links { display: flex; gap: 6px; align-items: center; padding: 2px 10px 0; font-size: 12px; color: var(--text-sub); }
         .mini-links a { color: var(--text-sub); text-decoration: none; padding: 6px 2px; }
         .mini-links a:hover { text-decoration: underline; }
 
