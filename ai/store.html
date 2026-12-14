@@ -91,6 +91,17 @@ h2 .chev{color:var(--sub);font-weight:600}
 .mtabbar div{flex:1;text-align:center;font-size:10.5px;font-weight:600;color:#707684}
 .mtabbar div.on{color:#1a1d24}
 .mtabbar svg{width:23px;height:23px;display:block;margin:0 auto 3px}
+
+.mscale .grad{background:linear-gradient(90deg,#4285f4,#7b5cd6,#d65c8a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mscale .hello{font-size:44px;font-weight:800;text-align:center;margin-top:70px}
+.mscale .hellosub{text-align:center;color:#9aa0ab;font-size:16px;line-height:1.7;margin-top:14px}
+.mscale .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:44px}
+.mscale .card{border:1px solid #e3e8f2;border-radius:20px;padding:20px}
+.mscale .card .ci{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:16px}
+.mscale .card b{font-size:17px;display:block}
+.mscale .card span{color:#9aa0ab;font-size:13px}
+.mscale .minput{position:absolute;left:18px;right:18px;bottom:44px;background:#eef2f8;border-radius:999px;padding:16px 20px;color:#9aa0ab;display:flex;align-items:center}
+.mscale .minput .livebtn{margin-left:auto;width:46px;height:46px;border-radius:50%;background:#14181f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
 </style>
 </head>
 <body>
@@ -116,7 +127,7 @@ h2 .chev{color:var(--sub);font-weight:600}
   <div class="shots">
 <div class="shot first"><h3>考えて、調べて答える</h3>
 <ul><li>✨　AIチャット</li><li>🎙　Live音声会話</li><li>🖼　画像で質問</li><li>🔗　出典付き</li></ul>
-<div class="mini"><div class="screen"><div class="mscale"><div class="mhead"><span class="mlogo">SURGE PRO</span></div><div class="mbody" style="padding-top:26px"><div class="mbubble me">電車は遅延してる？</div><div class="mbubble ai">東海道本線で列車遅延が発生しています。出典も付けました。</div><div class="mbubble me">明日の天気は？</div><div class="mbubble ai">東京は晴れ、最高16°の予報です。</div></div></div></div></div></div>
+<div class="mini"><div class="screen"><div class="mscale"><div class="mhead"><span style="font-size:22px;margin-right:18px">☰</span><span class="mlogo grad" style="letter-spacing:.02em">SURGE PRO</span></div><div class="mbody"><div class="hello grad">こんにちは</div><div class="hellosub">今日はどんなお手伝いをしましょうか？<br>下のボタンからも始められます</div><div class="cards"><div class="card"><div class="ci" style="background:#e8f0fe">🌐</div><b>翻訳する</b><span>文章を英語に</span></div><div class="card"><div class="ci" style="background:#f3e8fd">&lt;/&gt;</div><b>コードを作成する</b><span>プログラムを書く</span></div><div class="card"><div class="ci" style="background:#fce8e6">📄</div><b>文章を要約する</b><span>長い文章を短く</span></div><div class="card"><div class="ci" style="background:#fef7e0">💡</div><b>アイデアを出す</b><span>ひらめきの種に</span></div></div></div><div class="minput">🖼　メッセージを入力<span class="livebtn">|||</span></div></div></div></div></div></div></div></div></div>
 <div class="shot" style="background:#e8f0fe;color:#174ea6"><h3>話しかけるだけ。</h3><p>Live音声会話</p><div class="mini"><div class="screen"><div class="mscale"><div class="mhead"><span class="mlogo">Live</span></div><div class="mbody" style="padding-top:26px"><div style="text-align:center;padding-top:40px"><div style="font-size:64px">🎙</div><div style="font-weight:800;margin-top:16px">聞いています</div><div style="color:#707684;margin-top:8px">声で質問、声で答え</div></div></div></div></div></div></div>
 <div class="shot" style="background:#f3e8fd;color:#5b21b6"><h3>画像で質問。</h3><p>最大10枚まで添付</p><div class="mini"><div class="screen"><div class="mscale"><div class="mhead"><span class="mlogo">SURGE PRO</span></div><div class="mbody" style="padding-top:26px"><div class="mbubble me">🖼 この写真、なに？</div><div class="mbubble ai">写真の内容を読み取って説明します。</div></div></div></div></div></div>
 <div class="shot" style="background:#e6f4ea;color:#137333"><h3>着せ替えテーマ。</h3><p>9種類から選べる</p><div class="mini"><div class="screen"><div class="mscale"><div class="mhead"><b style="font-size:19px">←　着せ替え</b></div><div class="mbody" style="padding-top:26px"><div class="mresult"><b>🌊 海</b><p>さわやかなブルー</p></div><div class="mresult"><b>🌸 桜</b><p>やさしいピンク</p></div><div class="mresult"><b>🌲 森</b><p>落ち着いたグリーン</p></div></div></div></div></div></div>
