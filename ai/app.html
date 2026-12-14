@@ -7,8 +7,8 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="SURGE PRO">
-    <title>SURGE PRO</title>
+    <meta name="apple-mobile-web-app-title" content="SURGE AI">
+    <title>SURGE AIアプリ</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
         const APP_VERSION = "202612141734";
@@ -538,6 +538,13 @@
 .theme-card .tc-name{font-size:16px;font-weight:700}
 .theme-card .tc-sub{font-size:12.5px;color:var(--text-sub);margin-top:2px}
 .theme-card .tc-check{margin-left:auto;font-weight:800;color:var(--blue)}
+
+#app-tabs{position:fixed;left:0;right:0;bottom:0;z-index:2500;display:flex;background:var(--bg-main);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
+#app-tabs button{flex:1;background:none;border:none;padding:8px 0 6px;color:var(--text-sub);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+#app-tabs button.on{color:var(--blue)}
+#app-tabs svg{width:24px;height:24px}
+body{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+.bottom-area{bottom:calc(58px + env(safe-area-inset-bottom))!important}
 </style>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -1617,6 +1624,23 @@
                 appendAiMsg('1枚目は青系の寒色、2枚目はオレンジの暖色で印象が大きく違います。3枚目は緑、4枚目は紫のグラデーションです。');
             }
         })();
+</script>
+<nav id="app-tabs">
+<button class="on" onclick="appTab(this,'home')"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg>ホーム</button>
+<button onclick="appTab(this,'chat')"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 1-2z"/></svg>チャット</button>
+<button onclick="appTab(this,'live')"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg>Live</button>
+<button onclick="appTab(this,'history')"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M13 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-7-7v3l5-4-5-4v3zm-1 5v5l4.3 2.6 1-1.7-3.3-2V8z"/></svg>履歴</button>
+<button onclick="appTab(this,'settings')"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>設定</button>
+</nav>
+<script>
+function appTab(btn,name){
+  document.querySelectorAll('#app-tabs button').forEach(b=>b.classList.remove('on')); btn.classList.add('on');
+  if(name==='home') startNewChat();
+  else if(name==='chat') document.getElementById('user-input').focus();
+  else if(name==='live') startLive();
+  else if(name==='history'){ refreshHistoryList(); document.getElementById('sidebar').classList.remove('closed'); }
+  else if(name==='settings') openThemePage();
+}
 </script>
 </body>
 </html>

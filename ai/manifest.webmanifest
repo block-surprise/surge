@@ -1,7 +1,7 @@
 {
-  "name": "SURGE PRO",
-  "short_name": "SURGE PRO",
-  "start_url": "./pro.html",
+  "name": "SURGE AIアプリ",
+  "short_name": "SURGE AIアプリ",
+  "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",
