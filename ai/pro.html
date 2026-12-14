@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612142212";
+        const APP_VERSION = "202612142220";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -946,7 +946,7 @@
             const sidebar = document.getElementById('sidebar');
             let sx=0, sy=0, mode=null, w=0;
             document.addEventListener('touchstart',e=>{
-                const t=e.touches[0]; sx=t.clientX; sy=t.clientY; mode=null;
+                const t=e.touches[0]; sx=t.clientX; sy=t.clientY; mode=null; if(e.target.closest('button,.theme-row,a,input,textarea')) return;
                 w=sidebar.offsetWidth||300;
                 const closed=sidebar.classList.contains('closed');
                 if(closed && sx<70) mode='open';
@@ -963,6 +963,7 @@
                     sidebar.style.marginLeft=Math.max(-w,dx)+'px';
                 }
             },{passive:true});
+            document.addEventListener('touchcancel',()=>{ sidebar.style.transition=''; sidebar.style.marginLeft=''; mode=null; },{passive:true});
             document.addEventListener('touchend',e=>{
                 if(!mode) return;
                 const t=e.changedTouches[0], dx=t.clientX-sx;
@@ -1357,7 +1358,7 @@
         }
 
         function toggleSidebar() {
-            document.getElementById('sidebar').classList.toggle('closed');
+            const sb=document.getElementById('sidebar'); sb.style.marginLeft=''; sb.classList.toggle('closed');
             refreshHistoryList();
         }
 
@@ -1580,7 +1581,7 @@
                 if(livePlayCtx && livePlayAt>livePlayCtx.currentTime){
                     let sum=0; for(let i=0;i<input.length;i+=16) sum+=input[i]*input[i];
                     const rms=Math.sqrt(sum/(input.length/16));
-                    if(rms<0.09) return;
+                    if(rms<0.16) return;
                 }
                 const outLen=Math.floor(input.length/ratio);
                 const pcm=new Int16Array(outLen);
