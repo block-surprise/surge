@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612141805";
+        const APP_VERSION = "202612142200";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -956,8 +956,8 @@
                 const t = e.changedTouches[0];
                 const dx = t.clientX - sx, dy = t.clientY - sy;
                 if (Math.abs(dy) > 70) return;
-                if (dx < -40 && !sidebar.classList.contains('closed')) toggleSidebar();
-                else if (dx > 50 && sx < 40 && sidebar.classList.contains('closed')) toggleSidebar();
+                if (dx < -30 && !sidebar.classList.contains('closed')) toggleSidebar();
+                else if (dx > 35 && sx < 60 && sidebar.classList.contains('closed')) toggleSidebar();
             };
             document.addEventListener('touchstart', start, { passive: true });
             document.addEventListener('touchend', end, { passive: true });
@@ -1455,8 +1455,36 @@
                 });
             }catch(e){}
         }
-        function toggleLiveMini(){ liveEl('live-overlay').classList.toggle('mini'); }
-        document.addEventListener('click',e=>{ const ov=liveEl('live-overlay'); if(ov.classList.contains('mini') && ov.contains(e.target) && !e.target.closest('button')) ov.classList.remove('mini'); });
+        function toggleLiveMini(){ const o=liveEl('live-overlay'); o.classList.toggle('mini'); if(!o.classList.contains('mini')) o.style.bottom=''; }
+        /* Live縮小バーを指で上下にドラッグ */
+        (function(){
+          const ov=document.getElementById('live-overlay'); if(!ov) return;
+          let dragging=false, startY=0, startBottom=12, moved=false;
+          ov.addEventListener('touchstart',e=>{
+            if(!ov.classList.contains('mini')) return;
+            if(e.target.closest('button')) return;
+            dragging=true; moved=false; startY=e.touches[0].clientY;
+            startBottom=parseFloat(getComputedStyle(ov).bottom)||12;
+            ov.style.transition='none';
+          },{passive:true});
+          ov.addEventListener('touchmove',e=>{
+            if(!dragging) return;
+            const dy=startY-e.touches[0].clientY;
+            if(Math.abs(dy)>6) moved=true;
+            const maxB=window.innerHeight-120;
+            ov.style.bottom=Math.max(12,Math.min(maxB,startBottom+dy))+'px';
+          },{passive:true});
+          ov.addEventListener('touchend',()=>{
+            if(!dragging) return; dragging=false;
+            ov.style.transition='bottom .25s ease';
+            const b=parseFloat(ov.style.bottom)||12;
+            const topB=window.innerHeight-140;
+            ov.style.bottom=(b>window.innerHeight/2?topB:12)+'px';
+            if(moved){ ov.dataset.dragged='1'; setTimeout(()=>delete ov.dataset.dragged,350); }
+          },{passive:true});
+        })();
+
+        document.addEventListener('click',e=>{ const ov=liveEl('live-overlay'); if(ov.dataset.dragged) return; if(ov.classList.contains('mini') && ov.contains(e.target) && !e.target.closest('button')) ov.classList.remove('mini'); });
         const LIVE_VOICES=[['Aoede','アオエデ（明るい）'],['Puck','パック（元気）'],['Kore','コレ（しっかり）'],['Charon','カロン（落ち着いた）'],['Fenrir','フェンリル（力強い）'],['Leda','レダ（若い）'],['Orus','オルス（ firm ）'],['Zephyr','ゼファー（爽やか）']];
         function renderLiveVoices(){
             const box=liveEl('live-voices'); if(!box) return;
