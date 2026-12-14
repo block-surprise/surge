@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612141736";
+        const APP_VERSION = "202612141744";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -35,6 +35,7 @@
             } catch (e) {}
         })();
     </script>
+    <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icon-192.png" type="image/png">
     <link rel="apple-touch-icon" href="favicon1.png">
     <style>
@@ -911,6 +912,7 @@
         (function initColor(){ applyColor(localStorage.getItem('surge_color') || 'surge'); })();
 
         let initialHTML = '';
+        if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
         document.addEventListener('DOMContentLoaded', () => { try{ refreshHistoryList(); }catch(e){} });
         (async function checkRedirect(){
             try{
@@ -948,22 +950,17 @@
         function setupSwipe() {
             const sidebar = document.getElementById('sidebar');
             let sx = 0, sy = 0, tracking = false;
-            sidebar.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; tracking = true; }, { passive: true });
-            sidebar.addEventListener('touchend', e => {
+            const start = e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; tracking = true; };
+            const end = e => {
                 if (!tracking) return; tracking = false;
-                const dx = e.changedTouches[0].clientX - sx;
-                const dy = e.changedTouches[0].clientY - sy;
-                if (dx < -55 && Math.abs(dy) < 60 && !sidebar.classList.contains('closed')) toggleSidebar();
-            }, { passive: true });
-            const main = document.getElementById('main-container');
-            let msx = 0, msy = 0, mtracking = false;
-            main.addEventListener('touchstart', e => { msx = e.touches[0].clientX; msy = e.touches[0].clientY; mtracking = msx < 28; }, { passive: true });
-            main.addEventListener('touchend', e => {
-                if (!mtracking) return; mtracking = false;
-                const dx = e.changedTouches[0].clientX - msx;
-                const dy = e.changedTouches[0].clientY - msy;
-                if (dx > 60 && Math.abs(dy) < 60 && sidebar.classList.contains('closed') && window.innerWidth <= 1024) toggleSidebar();
-            }, { passive: true });
+                const t = e.changedTouches[0];
+                const dx = t.clientX - sx, dy = t.clientY - sy;
+                if (Math.abs(dy) > 70) return;
+                if (dx < -40 && !sidebar.classList.contains('closed')) toggleSidebar();
+                else if (dx > 50 && sx < 40 && sidebar.classList.contains('closed')) toggleSidebar();
+            };
+            document.addEventListener('touchstart', start, { passive: true });
+            document.addEventListener('touchend', end, { passive: true });
         }
 
         /* 下へスクロールボタン */
