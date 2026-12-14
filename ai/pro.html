@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612141744";
+        const APP_VERSION = "202612141805";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -842,7 +842,7 @@
             const st=document.getElementById('sync-status'); st.textContent='Googleログインを開いています…';
             try{
                 if(window.firebase && !firebase.apps.length){
-                    firebase.initializeApp({apiKey:'AIzaSyDFpQp6uHYBzjiIgtNNFJM0shX7rdXjyu8',authDomain:'yurufuwa-f1025.firebaseapp.com',projectId:'yurufuwa-f1025',storageBucket:'yurufuwa-f1025.firebasestorage.app',messagingSenderId:'426691907824',appId:'1:426691907824:web:394014aad4f9cc9ed0f235'});
+                    firebase.initializeApp({apiKey:'AIzaSyBSF0ZpCp5vIQCyfE1SKXwdRQnUYrYQzN8',authDomain:'surge-search.firebaseapp.com',projectId:'surge-search',storageBucket:'surge-search.firebasestorage.app',messagingSenderId:'583229936848',appId:'1:583229936848:web:4c7d7583effef20438bad5',measurementId:'G-1Q9TMHZJ3R'});
                 }
                 const provider=new firebase.auth.GoogleAuthProvider();
                 let result;
@@ -917,7 +917,7 @@
         (async function checkRedirect(){
             try{
                 if(!window.firebase) return;
-                if(!firebase.apps.length) firebase.initializeApp({apiKey:'AIzaSyDFpQp6uHYBzjiIgtNNFJM0shX7rdXjyu8',authDomain:'yurufuwa-f1025.firebaseapp.com',projectId:'yurufuwa-f1025',storageBucket:'yurufuwa-f1025.firebasestorage.app',messagingSenderId:'426691907824',appId:'1:426691907824:web:394014aad4f9cc9ed0f235'});
+                if(!firebase.apps.length) firebase.initializeApp({apiKey:'AIzaSyBSF0ZpCp5vIQCyfE1SKXwdRQnUYrYQzN8',authDomain:'surge-search.firebaseapp.com',projectId:'surge-search',storageBucket:'surge-search.firebasestorage.app',messagingSenderId:'583229936848',appId:'1:583229936848:web:4c7d7583effef20438bad5',measurementId:'G-1Q9TMHZJ3R'});
                 await firebase.auth().getRedirectResult().catch(()=>null);
                 firebase.auth().onAuthStateChanged(async (user)=>{
                 if(user && sessionStorage.getItem('surge_google_pending') && localStorage.getItem('surge_sync_code')!=='uid-'+user.uid){ sessionStorage.removeItem('surge_google_pending');
