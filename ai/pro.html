@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612142225";
+        const APP_VERSION = "202612142228";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -946,7 +946,7 @@
             const sidebar = document.getElementById('sidebar');
             let sx=0, sy=0, mode=null, w=0;
             document.addEventListener('touchstart',e=>{
-                const t=e.touches[0]; sx=t.clientX; sy=t.clientY; mode=null; if(e.target.closest('button,.theme-row,a,input,textarea,.history-item')) return;
+                const t=e.touches[0]; sx=t.clientX; sy=t.clientY; mode=null; if(e.target.closest('button,.theme-row,a,input,textarea,.history-item,#backdrop')) return;
                 w=sidebar.offsetWidth||300;
                 const closed=sidebar.classList.contains('closed');
                 if(closed && sx<70) mode='open';
