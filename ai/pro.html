@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612141650";
+        const APP_VERSION = "202612141654";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -888,7 +888,7 @@
                 localStorage.setItem('surge_chats',JSON.stringify(res.data));
                 localStorage.setItem('surge_chats_backup',JSON.stringify(res.data));
                 refreshHistoryList();
-                st.textContent='クラウドから読み込みました。';
+                st.textContent='クラウドから読み込みました（'+Object.keys(res.data).length+'件）。左メニューを開いてください。';
             }catch(e){ st.textContent='読み込みに失敗しました。'; }
         }
         function scheduleSyncSave(){
