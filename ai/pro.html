@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612140748";
+        const APP_VERSION = "202612141624";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -594,7 +594,7 @@
             <button class="icon-btn" onclick="document.getElementById('sync-page').style.display='none'" aria-label="戻る"><svg width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button>
             <div class="tp-title">クラウド保存</div>
         </div>
-        <div style="padding:20px 18px;max-width:560px;width:100%;margin:0 auto">
+        <div style="padding:20px 18px calc(env(safe-area-inset-bottom) + 30px);max-width:560px;width:100%;margin:0 auto;overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch">
             <p style="line-height:1.7;color:var(--text-sub)">メールとパスワードでログインすると、チャット履歴がクラウドに保存されます。別の端末で同じアカウントにログインすると履歴が戻ります。</p>
             <input id="sync-email" type="email" placeholder="メールアドレス" style="width:100%;padding:14px;border:1.5px solid var(--border);border-radius:14px;font-size:16px;background:var(--bg-soft);color:var(--text-main);box-sizing:border-box;margin-bottom:10px">
             <input id="sync-pass" type="password" placeholder="パスワード（6文字以上）" style="width:100%;padding:14px;border:1.5px solid var(--border);border-radius:14px;font-size:16px;background:var(--bg-soft);color:var(--text-main);box-sizing:border-box">
