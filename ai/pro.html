@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612142232";
+        const APP_VERSION = "202612142235";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -1432,7 +1432,7 @@
             }
             liveTurns.forEach(t=>{
                 if(sameChat){ if(t.role==='user') appendUserMsg(t.text); else { const aid=appendAiMsg(t.text); if(liveSrcList.length && /天気|電車|遅延|運行|雨|気温/.test(t.text)) renderSources(aid,liveSrcList); } }
-                msgs.push({role:t.role,parts:[{text:t.text}]});
+                const entry={role:t.role,parts:[{text:t.text}]}; if(t.role!=='user' && liveSrcList.length && /天気|電車|遅延|運行|雨|気温/.test(t.text)) entry.sources=liveSrcList; msgs.push(entry);
             });
             const firstUser=liveTurns.find(t=>t.role==='user');
             allChats[targetId]={title:allChats[targetId]?.title||(firstUser?firstUser.text:'Live会話'),messages:msgs};
