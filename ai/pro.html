@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612142200";
+        const APP_VERSION = "202612142205";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -945,22 +945,38 @@
             if (isIOS && !isStandalone) document.getElementById('install-tip').style.display = 'block';
         };
 
-        /* スワイプ：メニューを左へスワイプで閉じる／画面左端から右スワイプで開く */
+        /* スワイプ：指に追従してサイドバーを開閉 */
         function setupMic() {}
         function setupSwipe() {
             const sidebar = document.getElementById('sidebar');
-            let sx = 0, sy = 0, tracking = false;
-            const start = e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; tracking = true; };
-            const end = e => {
-                if (!tracking) return; tracking = false;
-                const t = e.changedTouches[0];
-                const dx = t.clientX - sx, dy = t.clientY - sy;
-                if (Math.abs(dy) > 70) return;
-                if (dx < -30 && !sidebar.classList.contains('closed')) toggleSidebar();
-                else if (dx > 35 && sx < 60 && sidebar.classList.contains('closed')) toggleSidebar();
-            };
-            document.addEventListener('touchstart', start, { passive: true });
-            document.addEventListener('touchend', end, { passive: true });
+            let sx=0, sy=0, mode=null, w=0;
+            document.addEventListener('touchstart',e=>{
+                const t=e.touches[0]; sx=t.clientX; sy=t.clientY; mode=null;
+                w=sidebar.offsetWidth||300;
+                const closed=sidebar.classList.contains('closed');
+                if(closed && sx<70) mode='open';
+                else if(!closed) mode='close';
+            },{passive:true});
+            document.addEventListener('touchmove',e=>{
+                if(!mode) return;
+                const t=e.touches[0], dx=t.clientX-sx, dy=t.clientY-sy;
+                if(Math.abs(dy)>Math.abs(dx)+30){ mode=null; sidebar.style.marginLeft=''; return; }
+                sidebar.style.transition='none';
+                if(mode==='open' && dx>0){
+                    sidebar.style.marginLeft=Math.min(0,-w+dx)+'px';
+                }else if(mode==='close' && dx<0){
+                    sidebar.style.marginLeft=Math.max(-w,dx)+'px';
+                }
+            },{passive:true});
+            document.addEventListener('touchend',e=>{
+                if(!mode) return;
+                const t=e.changedTouches[0], dx=t.clientX-sx;
+                sidebar.style.transition=''; sidebar.style.marginLeft='';
+                if(mode==='open' && dx>50) sidebar.classList.remove('closed');
+                if(mode==='close' && dx<-50) sidebar.classList.add('closed');
+                if(mode) refreshHistoryList();
+                mode=null;
+            },{passive:true});
         }
 
         /* 下へスクロールボタン */
