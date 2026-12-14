@@ -114,8 +114,8 @@ h2 .chev{color:var(--sub);font-weight:600}
   </div>
 
   <div class="shots">
-<div class="shot first"><h3>調べものは<br>アプリ1つで完結</h3>
-<ul><li>🔍　検索</li><li>✨　AIチャット</li><li>📰　ニュース</li><li>☀️　天気</li></ul>
+<div class="shot first"><h3>聞けば、調べて答える</h3>
+<ul><li>✨　AIチャット</li><li>🎙　Live音声会話</li><li>🖼　画像で質問</li><li>🔗　出典付き</li></ul>
 <div class="mini"><div class="screen"><div class="mscale"><div class="mhead"><span class="mlogo">SURGE</span><span class="mdate">1月1日（木）</span></div><div class="mbody">
 <div class="msearch">検索する<b>検索</b></div><div class="mquick">
 <div><div class="qi"><svg viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></div>AIに聞く</div>
@@ -154,7 +154,7 @@ h2 .chev{color:var(--sub);font-weight:600}
   <div class="device">▯　iPhone</div>
 
   <div class="desc" style="margin-top:22px;border-top:1px solid var(--line);padding-top:24px">
-    <p id="descText" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">SURGEは、毎日の「調べる・聞く・使う」をひとつにまとめたアプリです。ウェブ検索、AIチャット、ニュース、天気、地震情報、そして12の便利アプリが、ホーム画面からすぐ開けます。検索はウェブ・ニュース・リアルタイム・画像・動画のタブ付きで、AI要約も表示。AIチャットは最新情報を出典付きで答えるので、電車の遅延や為替レートもその場で確認できます。インストールは不要です。ブラウザで開いてホーム画面に追加するだけで、アプリのように全画面で使えます。</p>
+    <p id="descText" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">SURGE PROは、最新情報を出典付きで答えるAIチャットです。電車の遅延や天気、為替もその場で確認でき、Live音声会話で話しかけるだけでも使えます。画像を最大10枚まで添付して質問でき、着せ替えテーマやクラウド保存にも対応。登録なしで、ホーム画面に追加するだけでアプリのように使えます。</p>
     <button class="more" id="descMore">さらに表示</button>
     <div style="clear:both"></div>
   </div>
@@ -180,7 +180,7 @@ h2 .chev{color:var(--sub);font-weight:600}
 
   <h2>アップデート <span class="chev">›</span></h2>
   <div style="display:flex;color:var(--sub);font-size:14.5px;margin-bottom:12px"><span>バージョン 1.0</span><span style="margin-left:auto">1日前</span></div>
-  <div class="desc"><p>SURGEアプリを公開しました。検索・AIチャット・ニュース・天気・地震情報・便利アプリ12種をひとつにまとめ、ホーム画面に追加するだけで全画面で使えます。</p></div>
+  <div class="desc"><p>SURGE PROを公開しました。Live音声会話、画像添付、着せ替えテーマ、クラウド保存に対応しました。</p></div>
 
   <h2>アプリのプライバシー <span class="chev">›</span></h2>
   <div class="desc"><p style="color:var(--sub)">デベロッパである "surge" は、アプリのプライバシー慣行に、以下のデータの取り扱いが含まれる可能性があることを示しました。詳しくは、<a href="https://surge-blog.f5.si/privacy.html" style="color:var(--blue);text-decoration:none">デベロッパプライバシーポリシー</a>を参照してください。</p></div>
@@ -215,6 +215,11 @@ document.getElementById('descMore').onclick=function(){
   t.style.webkitLineClamp=open?'3':'unset';
   this.textContent=open?'さらに表示':'閉じる';
 };
+</script>
+
+<div id="lb" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);align-items:center;justify-content:center;padding:20px" onclick="this.style.display='none'"><div id="lb-in" style="max-width:92vw;max-height:88vh;overflow:auto;border-radius:24px"></div></div>
+<script>
+document.querySelectorAll('.shot').forEach(function(el){ el.style.cursor='zoom-in'; el.onclick=function(){ var lb=document.getElementById('lb'); var inn=document.getElementById('lb-in'); inn.innerHTML=''; var c=el.cloneNode(true); c.style.width='min(92vw,420px)'; inn.appendChild(c); lb.style.display='flex'; }; });
 </script>
 </body>
 </html>
