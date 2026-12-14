@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612141654";
+        const APP_VERSION = "202612141656";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -846,7 +846,7 @@
                 const provider=new firebase.auth.GoogleAuthProvider();
                 let result;
                 try{ result=await firebase.auth().signInWithPopup(provider); }
-                catch(e){ await firebase.auth().signInWithRedirect(provider); return; }
+                catch(e){ sessionStorage.setItem('surge_google_pending','1'); await firebase.auth().signInWithRedirect(provider); return; }
                 const user=result.user;
                 localStorage.setItem('surge_sync_code','uid-'+user.uid);
                 localStorage.setItem('surge_sync_email',user.email||'');
@@ -918,7 +918,7 @@
                 if(!firebase.apps.length) firebase.initializeApp({apiKey:'AIzaSyDFpQp6uHYBzjiIgtNNFJM0shX7rdXjyu8',authDomain:'yurufuwa-f1025.firebaseapp.com',projectId:'yurufuwa-f1025',storageBucket:'yurufuwa-f1025.firebasestorage.app',messagingSenderId:'426691907824',appId:'1:426691907824:web:394014aad4f9cc9ed0f235'});
                 await firebase.auth().getRedirectResult().catch(()=>null);
                 firebase.auth().onAuthStateChanged(async (user)=>{
-                if(user && localStorage.getItem('surge_sync_code')!=='uid-'+user.uid){
+                if(user && sessionStorage.getItem('surge_google_pending') && localStorage.getItem('surge_sync_code')!=='uid-'+user.uid){ sessionStorage.removeItem('surge_google_pending');
                     localStorage.setItem('surge_sync_code','uid-'+user.uid);
                     localStorage.setItem('surge_sync_email',user.email||'');
                     localStorage.setItem('surge_id_token',await user.getIdToken());
