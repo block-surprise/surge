@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612142205";
+        const APP_VERSION = "202612142210";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -759,8 +759,6 @@
 
         /* テーマ（ダークモード） */
         function syncThemeColor() {
-            if (t.bubble) { document.documentElement.style.setProperty('--bubble-bg', t.bubble); document.documentElement.style.setProperty('--bubble-text', t.bubbleText); }
-            else { document.documentElement.style.removeProperty('--bubble-bg'); document.documentElement.style.removeProperty('--bubble-text'); }
             const dark = document.documentElement.getAttribute('data-theme') === 'dark';
             const meta = document.querySelector('meta[name="theme-color"]');
             if (meta) meta.setAttribute('content', dark ? '#131314' : '#ffffff');
@@ -773,8 +771,6 @@
             setTimeout(() => { splash.classList.add('hide'); setTimeout(() => { splash.remove(); syncThemeColor(); }, 420); }, 620);
         })();
         function toggleTheme() {
-            if (t.bubble) { document.documentElement.style.setProperty('--bubble-bg', t.bubble); document.documentElement.style.setProperty('--bubble-text', t.bubbleText); }
-            else { document.documentElement.style.removeProperty('--bubble-bg'); document.documentElement.style.removeProperty('--bubble-text'); }
             const dark = document.documentElement.getAttribute('data-theme') === 'dark';
             if (dark) { document.documentElement.removeAttribute('data-theme'); localStorage.setItem('surge_theme', 'light'); }
             else { document.documentElement.setAttribute('data-theme', 'dark'); localStorage.setItem('surge_theme', 'dark'); }
@@ -797,8 +793,6 @@
             const t = COLOR_THEMES.find(x=>x.id===id) || COLOR_THEMES[0];
             document.documentElement.style.setProperty('--surge-gradient', t.g);
             document.documentElement.style.setProperty('--blue', t.blue);
-            if (t.bubble) { document.documentElement.style.setProperty('--bubble-bg', t.bubble); document.documentElement.style.setProperty('--bubble-text', t.bubbleText); }
-            else { document.documentElement.style.removeProperty('--bubble-bg'); document.documentElement.style.removeProperty('--bubble-text'); }
             const dark = document.documentElement.getAttribute('data-theme') === 'dark';
             if (!dark) {
                 document.documentElement.style.setProperty('--bg-main', t.bg);
