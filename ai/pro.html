@@ -11,7 +11,7 @@
     <title>SURGE PRO</title>
     <script>
         /* 更新チェック：新しい版が出ていたら自動で読み直す（ホーム画面アプリでも最新になる仕組み） */
-        const APP_VERSION = "202612142240";
+        const APP_VERSION = "202612171900";
         (function () {
             try {
                 const urlV = new URLSearchParams(location.search).get('v');
@@ -1497,7 +1497,7 @@
           },{passive:true});
         })();
 
-        document.addEventListener('click',e=>{ const ov=liveEl('live-overlay'); if(ov.dataset.dragged) return; if(ov.classList.contains('mini') && ov.contains(e.target) && !e.target.closest('button')) ov.classList.remove('mini'); });
+        document.addEventListener('click',e=>{ const ov=liveEl('live-overlay'); if(ov.dataset.dragged) return; if(ov.classList.contains('mini') && ov.contains(e.target) && !e.target.closest('button')) ov.classList.remove('mini'); ov.style.bottom=''; });
         const LIVE_VOICES=[['Aoede','アオエデ（明るい）'],['Puck','パック（元気）'],['Kore','コレ（しっかり）'],['Charon','カロン（落ち着いた）'],['Fenrir','フェンリル（力強い）'],['Leda','レダ（若い）'],['Orus','オルス（ firm ）'],['Zephyr','ゼファー（爽やか）']];
         function renderLiveVoices(){
             const box=liveEl('live-voices'); if(!box) return;
@@ -1519,7 +1519,7 @@
         async function startLive(){
             if(liveOn) return;
             liveEl('live-overlay').classList.add('open');
-            liveMuted=false; liveEl('live-overlay').classList.remove('mini'); liveTurns=[]; liveChatId=currentChatId||('chat-'+Date.now()); if(!currentChatId) currentChatId=liveChatId; liveUserBuf=''; liveAiBuf=''; liveEl('live-mute').classList.remove('muted'); renderLiveVoices();
+            liveMuted=false; liveEl('live-overlay').classList.remove('mini'); liveEl('live-overlay').style.bottom=''; liveTurns=[]; liveChatId=currentChatId||('chat-'+Date.now()); if(!currentChatId) currentChatId=liveChatId; liveUserBuf=''; liveAiBuf=''; liveEl('live-mute').classList.remove('muted'); renderLiveVoices();
             liveStatus('接続中…');
             try{
                 const res=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({liveToken:true, voice:localStorage.getItem('surge_live_voice')||'Aoede'})});
@@ -1620,7 +1620,7 @@
             liveNode=liveStream=liveCtx=livePlayCtx=null;
             if(closeOverlay) liveEl('live-overlay').classList.remove('open');
         }
-        function stopLive(){
+        function stopLive(){ liveEl('live-overlay').style.bottom=''; liveEl('live-overlay').classList.remove('mini');
             liveChime(false);
             try{ liveWs&&liveWs.close(); }catch(e){}
             liveWs=null; cleanupLive(true); saveLiveToChat();
